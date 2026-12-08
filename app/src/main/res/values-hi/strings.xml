@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UNIC</string>
+    <string name="selectLanguage">ಭಾಷೆ ಆಯ್ಕೆ / भाषा चुनें \n Select Language</string>
+    <string name="languageSelection">वह भाषा चुनें जो आपके लिए सबसे सुविधाजनक हो</string>
+    <string name="kannada">ಕನ್ನಡ</string>
+    <string name="kannadaEnglish">Kannada</string>
+    <string name="hindi">हिन्दी</string>
+    <string name="hindiEnglish">Hindi</string>
+    <string name="english">English</string>
+    <string name="englishEnglish">English</string>
+    <string name="btnContinue">आगे बढ़ें</string>
+    <string name="changeLanguageSettings">आप सेटिंग्स से किसी भी समय भाषा बदल सकते हैं</string>
+    <string name="poweredBy">द्वारा संचालित</string>
+
+    <string name="whoAreYou">आप कौन हैं?</string>
+    <string name="selectRoleExperience">सही अनुभव प्राप्त करने के लिए अपनी भूमिका चुनें</string>
+    <string name="login">लॉगिन</string>
+    <string name="signUp">साइन अप</string>
+    <string name="farmer">किसान</string>
+    <string name="manageCattleMilkRecords">अपने मवेशियों और दूध के रिकॉर्ड प्रबंधित करें</string>
+    <string name="veterinarian">पशुचिकित्सक</string>
+    <string name="animalHealthTreatmentRecords">पशु स्वास्थ्य और उपचार रिकॉर्ड</string>
+    <string name="investigatorOfficer">जांच अधिकारी</string>
+    <string name="manageCooperativeFarmerRecords">सहकारी और किसान रिकॉर्ड प्रबंधित करें</string>
+    <string name="cooperativeAdmin">सहकारी प्रशासक</string>
+    <string name="dontHaveAccountSignUp">खाता नहीं है? साइन अप करें</string>
+
+    <string name="welcomeBack">वापसी पर स्वागत है</string>
+    <string name="signInToAccount">अपने खाते में साइन इन करें</string>
+    <string name="account">खाता</string>
+    <string name="change">बदलें</string>
+    <string name="mobileNumber">मोबाइल नंबर</string>
+    <string name="enterMobileNumber">10-अंकीय मोबाइल नंबर दर्ज करें</string>
+    <string name="pin">पिन</string>
+    <string name="enterPin">अपना 4–6 अंकों का पिन दर्ज करें</string>
+    <string name="forgotPin">पिन भूल गए?</string>
+
+    <string name="createFarmerAccount">किसान खाता बनाएं</string>
+    <string name="createVetAccount">पशुचिकित्सक खाता बनाएं</string>
+    <string name="createInvestigatorAccount">जांच अधिकारी खाता बनाएं</string>
+    <string name="createAdminAccount">सहकारी प्रशासक खाता बनाएं</string>
+    <string name="createOfficeAssistantAccount">कार्यालय सहायक खाता बनाएं</string>
+    <string name="createExtensionAgentAccount">विस्तार एजेंट खाता बनाएं</string>
+
+    <string name="registerFarmCattle">अपने फार्म और मवेशियों को प्रबंधित करने के लिए पंजीकरण करें</string>
+    <string name="registerVet">पशु स्वास्थ्य और उपचार रिकॉर्ड प्रबंधित करने के लिए पंजीकरण करें</string>
+    <string name="registerInvestigator">दावों और निरीक्षण रिकॉर्ड को प्रबंधित करने के लिए पंजीकरण करें</string>
+    <string name="registerAdmin">सहकारी और किसान रिकॉर्ड प्रबंधित करने के लिए पंजीकरण करें</string>
+    <string name="registerOfficeAssistant">आवंटित कार्यों और आवेदनों को प्रबंधित करने के लिए पंजीकरण करें</string>
+    <string name="registerExtensionAgent">मवेशी निरीक्षण और नामांकन सत्यापन के लिए पंजीकरण करें</string>
+
+    <string name="fullName">पूरा नाम</string>
+    <string name="enterFarmerFullName">किसान का पूरा नाम दर्ज करें</string>
+    <string name="enterVetFullName">पशुचिकित्सक का पूरा नाम दर्ज करें</string>
+    <string name="enterInvestigatorFullName">अधिकारी का पूरा नाम दर्ज करें</string>
+    <string name="enterAdminFullName">प्रशासक का पूरा नाम दर्ज करें</string>
+    <string name="enterOfficeAssistantFullName">कार्यालय सहायक का पूरा नाम दर्ज करें</string>
+    <string name="enterExtensionAgentFullName">विस्तार एजेंट का पूरा नाम दर्ज करें</string>
+
+    <string name="employeeId">कर्मचारी आईडी</string>
+    <string name="enterEmployeeId">कर्मचारी आईडी दर्ज करें</string>
+    <string name="agentId">एजेंट आईडी</string>
+    <string name="enterAgentId">एजेंट आईडी दर्ज करें</string>
+    <string name="village">गांव</string>
+    <string name="selectOrEnterVillage">गांव चुनें या दर्ज करें</string>
+    <string name="cooperative">एमपीसीएस / डीसीएस / सहकारी</string>
+    <string name="selectCooperative">सहकारी का चयन करें</string>
+    <string name="address">पता</string>
+    <string name="enterFarmHomeAddress">फार्म/घर का पता दर्ज करें</string>
+    <string name="enterVetAddress">क्लिनिक/घर का पता दर्ज करें</string>
+    <string name="enterOfficeAssistantAddress">कार्यालय/घर का पता दर्ज करें</string>
+    <string name="enterExtensionAgentAddress">कार्यालय/घर का पता दर्ज करें</string>
+    <string name="enterInvestigatorAddress">कार्यालय/घर का पता दर्ज करें</string>
+    <string name="enterAdminAddress">सहकारी कार्यालय का पता दर्ज करें</string>
+    <string name="vetLicenseNumber">पशुचिकित्सक लाइसेंस / पंजीकरण संख्या</string>
+    <string name="officerBadgeId">अधिकारी आईडी / बैज संख्या</string>
+    <string name="adminEmployeeId">प्रशासक कर्मचारी आईडी</string>
+    <string name="enterVetLicense">लाइसेंस या पंजीकरण संख्या दर्ज करें</string>
+    <string name="enterOfficerBadge">अधिकारी आईडी या बैज संख्या दर्ज करें</string>
+    <string name="enterAdminId">प्रशासक कर्मचारी आईडी दर्ज करें</string>
+    <string name="farmerId">किसान आईडी</string>
+    <string name="optional">(वैकल्पिक)</string>
+    <string name="enterFarmerId">किसान आईडी दर्ज करें</string>
+    <string name="linkExistingFarmerRecord">आपके मौजूदा किसान रिकॉर्ड को लिंक करने के लिए उपयोग किया जाता है</string>
+    <string name="createPin">पिन बनाएं</string>
+    <string name="enterNewPin">4–6 अंकों का पिन दर्ज करें</string>
+    <string name="securePinMessage">अपने खाते तक पहुंचने के लिए एक सुरक्षित पिन का उपयोग करें</string>
+    <string name="agreeInformationCollection">मैं डेयरी/सहकारी सेवाओं के लिए अपनी जानकारी के संग्रह और उपयोग के लिए सहमत हूं।</string>
+    <string name="createAccount">खाता बनाएं</string>
+    <string name="alreadyHaveAccountLogin">पहले से ही एक खाता है? लॉगिन करें</string>
+
+    <string name="accountCreatedSuccessfully">खाता सफलतापूर्वक बनाया गया</string>
+    <string name="farmerAccountCreated">आपका किसान खाता बना दिया गया है और आपके किसान रिकॉर्ड से लिंक कर दिया गया है।</string>
+    <string name="existingFarmerRecordMatched">मौजूदा किसान रिकॉर्ड मेल खा गया</string>
+    <string name="accountLinkedCooperative">आपका खाता अब सहकारी समिति से लिंक हो गया है</string>
+    <string name="accountSummary">खाता सारांश</string>
+    <string name="farmerName">किसान का नाम</string>
+    <string name="continueToLogin">लॉगिन पर आगे बढ़ें</string>
+
+    <string name="raiseNew">नया दर्ज करें</string>
+    <string name="myAnimals">मेरे पशु</string>
+    <string name="noAnimalsFound">कोई पशु नहीं मिला</string>
+    <string name="noRequestsFound">कोई अनुरोध नहीं मिला</string>
+    <string name="noClaimsFound">कोई दावा नहीं मिला</string>
+    <string name="insured">बीमित</string>
+    <string name="activeClaim">सक्रिय दावा</string>
+    <string name="inProgress">प्रगति पर है</string>
+    <string name="settledClaims">निपटाये गए दावे</string>
+    <string name="received">प्राप्त हुआ</string>
+    <string name="insuranceStatus">बीमा स्थिति</string>
+    <string name="active">सक्रिय</string>
+    <string name="allPoliciesValid">सभी पॉलिसियाँ मान्य हैं</string>
+    <string name="claimStatus">दावा स्थिति</string>
+    <string name="deathReported">मृत्यु की सूचना दी गई</string>
+    <string name="vetAssigned">पशुचिकित्सक सौंपा गया</string>
+    <string name="pmCompleted">पीएम पूरा हुआ</string>
+    <string name="deskReview">डेस्क समीक्षा</string>
+    <string name="documentsRequested">दस्तावेज़ों का अनुरोध किया गया</string>
+    <string name="awaitingSubmission">जमा करने की प्रतीक्षा में</string>
+    <string name="approvalPayment">स्वीकृति और भुगतान</string>
+    <string name="pendingPreviousSteps">पिछले चरण लंबित हैं</string>
+
+    <string name="request">अनुरोध</string>
+    <string name="all">सभी</string>
+    <string name="open">खुला</string>
+    <string name="resolved">हल किया गया</string>
+    <string name="waitingForFarmer">किसान की प्रतीक्षा में</string>
+    <string name="veterinaryVisit">पशुचिकित्सा यात्रा</string>
+    <string name="cow">गाय</string>
+    <string name="updated">अद्यतन</string>
+    <string name="animalDetailsCorrection">पशु विवरण सुधार</string>
+    <string name="insuranceStatusQuery">बीमा स्थिति पूछताछ</string>
+    <string name="documentUpload">दस्तावेज़ अपलोड</string>
+
+    <string name="raiseRequest">अनुरोध दर्ज करें</string>
+    <string name="selectType">प्रकार चुनें</string>
+    <string name="selectCattle">मवेशी चुनें</string>
+    <string name="addDetails">विवरण जोड़ें</string>
+    <string name="review">समीक्षा</string>
+    <string name="selectRequestType">अनुरोध प्रकार चुनें</string>
+    <string name="animalDetailsCorrectionTitle">पशु विवरण सुधार</string>
+    <string name="insuranceStatusQueryTitle">बीमा स्थिति पूछताछ</string>
+    <string name="other">अन्य</string>
+    <string name="next">अगला</string>
+
+    <string name="searchEarTagOrName">इयर टैग या नाम से खोजें</string>
+    <string name="requestType">अनुरोध प्रकार</string>
+    <string name="years">वर्ष</string>
+    <string name="insuredTitle">बीमित</string>
+    <string name="buffalo">भैंस</string>
+    <string name="pending">लंबित</string>
+
+    <string name="describeRequest">अपने अनुरोध का वर्णन करें</string>
+    <string name="requestExample">गाय 2 दिनों से खाना नहीं खा रही है और कमजोरी दिखा रही है।</string>
+    <string name="addPhotosOptional">फोटो जोड़ें (वैकल्पिक)</string>
+    <string name="add">जोड़ें</string>
+    <string name="uploadDocuments">दस्तावेज़ अपलोड करें</string>
+
+    <string name="reviewSubmit">समीक्षा करें और जमा करें</string>
+    <string name="requestSummary">अनुरोध सारांश</string>
+    <string name="animal">पशु</string>
+    <string name="description">विवरण</string>
+    <string name="photos">फोटो</string>
+    <string name="submitConfirmation">सबमिट करके, आप पुष्टि करते हैं कि सभी विवरण सटीक हैं और सहकारी की शर्तों से सहमत हैं।</string>
+    <string name="submitRequest">अनुरोध सबमिट करें</string>
+
+    <string name="requestSubmittedSuccess">आपका अनुरोध सफलतापूर्वक जमा कर दिया गया है।</string>
+    <string name="requestProgressNotification">जैसे-जैसे आपका अनुरोध आगे बढ़ेगा आपको सूचित किया जाएगा।</string>
+    <string name="requestId">अनुरोध आईडी</string>
+    <string name="viewMyRequests">मेरे अनुरोध देखें</string>
+    <string name="goToHome">होम पर जाएं</string>
+
+    <string name="notifications">सूचनाएं</string>
+    <string name="vetVisitAssigned">आपकी पशुचिकित्सा यात्रा का अनुरोध एक पशुचिकित्सक को सौंपा गया है।</string>
+    <string name="ago">पहले</string>
+    <string name="insuranceVerificationCompleted">गाय के लिए बीमा सत्यापन पूरा हुआ</string>
+    <string name="claimUnderReview">आपका दावा समीक्षाधीन है।</string>
+    <string name="viewAll">सभी देखें</string>
+    <string name="requestAssigned">अनुरोध सौंपा गया</string>
+    <string name="veterinaryRequestAssigned">पशुचिकित्सा यात्रा के लिए आपका अनुरोध सौंपा गया है</string>
+    <string name="contactSoon">वह जल्द ही आपसे संपर्क करेंगे।</string>
+
+    <string name="claims">दावे</string>
+    <string name="pmPending">पीएम लंबित</string>
+    <string name="missing">लापता</string>
+    <string name="approved">स्वीकृत</string>
+    <string name="paid">भुगतान किया गया</string>
+    <string name="missingDocs">लापता दस्तावेज़</string>
+    <string name="trustApproved">ट्रस्ट स्वीकृत</string>
+    <string name="submitted">जमा किया गया</string>
+    <string name="rejected">अस्वीकृत</string>
+
+    <string name="language">भाषा</string>
+    <string name="myDetails">मेरे विवरण</string>
+    <string name="villageAddress">गांव और पता</string>
+    <string name="synchronization">सिंक्रनाइज़ेशन</string>
+    <string name="lastSync">अंतिम सिंक</string>
+    <string name="today">आज</string>
+    <string name="aboutApp">ऐप के बारे में</string>
+
+    <string name="searchAnimal">इयर टैग / किसान का नाम / पंजीकरण आईडी…</string>
+    <string name="uninsured">गैर-बीमित</string>
+    <string name="expiring">समाप्त हो रहा है</string>
+    <string name="deceased">मृत्यु हो चुकी है</string>
+    <string name="breed">नस्ल</string>
+    <string name="sumInsured">बीमा राशि</string>
+    <string name="needsVerification">सत्यापन की आवश्यकता है</string>
+    <string name="expired">समाप्त हो चुका है</string>
+    <string name="expiredOn">समाप्त होने की तिथि</string>
+
+    <string name="animalDetails">पशु विवरण</string>
+    <string name="tagVerified">टैग सत्यापित</string>
+    <string name="registeredPhoto">पंजीकृत फोटो</string>
+    <string name="animalInformation">पशु जानकारी</string>
+    <string name="owner">मालिक</string>
+    <string name="species">प्रजाति</string>
+    <string name="cowDairy">गाय (डेयरी)</string>
+    <string name="age">आयु</string>
+    <string name="gender">लिंग</string>
+    <string name="female">मादा</string>
+    <string name="colorMarkings">रंग/निशान</string>
+    <string name="blackWhite">काला और सफेद</string>
+    <string name="weight">वजन</string>
+    <string name="lastVaccination">अंतिम टीकाकरण</string>
+    <string name="insuranceDetails">बीमा विवरण</string>
+    <string name="policyNumber">पॉलिसी संख्या</string>
+    <string name="premiumPaid">प्रीमियम का भुगतान किया गया</string>
+    <string name="validUntil">तक मान्य</string>
+    <string name="status">स्थिति</string>
+    <string name="coverageType">कवरेज प्रकार</string>
+    <string name="comprehensive">व्यापक</string>
+    <string name="healthRecords">स्वास्थ्य रिकॉर्ड</string>
+    <string name="vaccinationFmd">टीकाकरण (एफएमडी)</string>
+    <string name="administeredBy">द्वारा दिया गया</string>
+    <string name="routineCheckup">नियमित जांच</string>
+    <string name="generalHealthExcellent">सामान्य स्वास्थ्य मूल्यांकन: उत्कृष्ट</string>
+    <string name="deworming">डीवर्मिंग</string>
+    <string name="biannualParasiteControl">द्विवार्षिक परजीवी नियंत्रण</string>
+    <string name="downloadPolicy">पॉलिसी डाउनलोड करें</string>
+
+    <string name="home">होम</string>
+    <string name="animals">पशु</string>
+    <string name="profile">प्रोफाइल</string>
+</resources>

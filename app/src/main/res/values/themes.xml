@@ -1,0 +1,62 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="NoAnimation">
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+    </style>
+
+    <!-- Base application theme. -->
+    <style name="Base.Theme.CattleInsurance" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Primary Colors -->
+        <item name="colorPrimary">@color/terracotta</item>
+        <item name="colorSecondary">@color/nandiniBlue</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+
+        <!-- Disable activity window transitions so bottom navigation bar stays completely fixed -->
+        <item name="android:windowAnimationStyle">@style/NoAnimation</item>
+
+        <!-- Poppins Font Family -->
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+    </style>
+
+    <style name="Theme.CattleInsurance" parent="Base.Theme.CattleInsurance" />
+
+    <style name="RoundedCornerImageView">
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <!-- Text Typography Styles following Design Book Spec -->
+    <style name="TextAppearance.Poppins.ExtraBold.22" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/darkText</item>
+    </style>
+
+    <style name="TextAppearance.Poppins.SemiBold.18" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/darkText</item>
+    </style>
+
+    <style name="TextAppearance.Poppins.SemiBold.14" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/darkText</item>
+    </style>
+
+    <style name="TextAppearance.Poppins.Medium.12" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/grayText</item>
+    </style>
+</resources>

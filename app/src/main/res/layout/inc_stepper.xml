@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#EBF4FA"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="16dp">
+
+    <!-- Step 1 -->
+    <LinearLayout
+        android:id="@+id/step1Layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvStep1Num"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_circle_blue"
+            android:gravity="center"
+            android:text="1"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvStep1Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/selectCattle"
+            android:textColor="@color/blue"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/lineStep1To2"
+        android:layout_width="16dp"
+        android:layout_height="2dp"
+        android:background="#D0E2F0" />
+
+    <!-- Step 2 -->
+    <LinearLayout
+        android:id="@+id/step2Layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvStep2Num"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_circle_gray"
+            android:gravity="center"
+            android:text="2"
+            android:textColor="@color/grayText"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvStep2Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/addDetails"
+            android:textColor="@color/grayText"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/lineStep2To3"
+        android:layout_width="16dp"
+        android:layout_height="2dp"
+        android:background="#D0E2F0" />
+
+    <!-- Step 3 -->
+    <LinearLayout
+        android:id="@+id/step3Layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvStep3Num"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_circle_gray"
+            android:gravity="center"
+            android:text="3"
+            android:textColor="@color/grayText"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvStep3Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/selectType"
+            android:textColor="@color/grayText"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/lineStep3To4"
+        android:layout_width="16dp"
+        android:layout_height="2dp"
+        android:background="#D0E2F0" />
+
+    <!-- Step 4 -->
+    <LinearLayout
+        android:id="@+id/step4Layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvStep4Num"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_circle_gray"
+            android:gravity="center"
+            android:text="4"
+            android:textColor="@color/grayText"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvStep4Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/review"
+            android:textColor="@color/grayText"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+</LinearLayout>

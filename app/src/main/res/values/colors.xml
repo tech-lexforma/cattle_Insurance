@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Primary Color Book Colors -->
+    <color name="terracotta">#C65D3A</color>
+    <color name="nandiniBlue">#0072BC</color>
+    <color name="blue">#0072BC</color>
+    <color name="lightBlue">#D9F0FA</color>
+    <color name="background">#FAF6ED</color>
+    <color name="darkText">#2B1B17</color>
+
+    <color name="brown">#FF795548</color>
+    <color name="bodyText">#FF1A1A1A</color>
+    <color name="grayText">#FF747574</color>
+    <color name="mutedText">#FF999999</color>
+
+    <color name="cream">#FAF6ED</color>
+    <color name="lightGray">#FFF2F2F7</color>
+    <color name="lightGreen">#FFE9F7EF</color>
+    <color name="beige">#FFE8E0D5</color>
+
+    <color name="successGreen">#FF2E7D32</color>
+    <color name="activeGreen">#FF66BB6A</color>
+</resources>

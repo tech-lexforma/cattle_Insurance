@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/background" android:orientation="vertical" android:padding="20dp">
+    <TextView android:id="@+id/btnBack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:text="‹ Back" android:textColor="#0284C7" android:textSize="16sp" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="Vet Verification Review" android:textColor="#002A54" android:textSize="22sp" android:textStyle="bold" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="This is a Vet-verified enrollment, not a postmortem report." android:textColor="#795548" android:textSize="14sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:background="@color/white" android:orientation="vertical" android:padding="18dp">
+        <TextView android:id="@+id/tvWorkId" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#0284C7" android:textStyle="bold" />
+        <TextView android:id="@+id/tvFarmerName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textColor="#002A54" android:textSize="17sp" android:textStyle="bold" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Vet verification, enrollment documents, muzzle and BCS are available in the case history." android:textColor="#795548" android:textSize="14sp" />
+    </LinearLayout>
+    <Button android:id="@+id/btnReturnToVet" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="24dp" android:text="Return to Vet for correction" />
+    <Button android:id="@+id/btnApproveVetVerification" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="10dp" android:text="Approve Vet verification" />
+</LinearLayout>

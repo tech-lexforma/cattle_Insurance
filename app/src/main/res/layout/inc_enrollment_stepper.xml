@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="14dp"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="1dp"
+    app:strokeColor="#EFEBE4"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:fontFamily="@font/poppins"
+                android:text="Enrollment progress"
+                android:textColor="#4A2E1B"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvStepperBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:background="@drawable/bg_pill_pending"
+                android:backgroundTint="#FEF3C7"
+                android:fontFamily="@font/poppins"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="Farmer KYC"
+                android:textColor="#C85A32"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </RelativeLayout>
+
+        <TextView
+            android:id="@+id/tvStepCountText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/poppins"
+            android:text="Step 1 of 10"
+            android:textColor="#8C7365"
+            android:textSize="12sp" />
+
+        <!-- 8 Steps Circles Row -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Step 1: KYC -->
+                <LinearLayout
+                    android:id="@+id/step1Container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStep1Circle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle_blue"
+                        android:gravity="center"
+                        android:text="1"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvStep1Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/poppins"
+                        android:text="KYC"
+                        android:textColor="#0072BC"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/lineStep1To2"
+                    android:layout_width="16dp"
+                    android:layout_height="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="#D0E2F0" />
+
+                <!-- Step 2: Aadhaar -->
+                <LinearLayout
+                    android:id="@+id/step2Container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStep2Circle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle_gray"
+                        android:gravity="center"
+                        android:text="2"
+                        android:textColor="#8C7365"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvStep2Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/poppins"
+                        android:text="Aadhaar"
+                        android:textColor="#8C7365"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/lineStep2To3"
+                    android:layout_width="16dp"
+                    android:layout_height="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="#D0E2F0" />
+
+                <!-- Step 3: Bank -->
+                <LinearLayout
+                    android:id="@+id/step3Container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStep3Circle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle_gray"
+                        android:gravity="center"
+                        android:text="3"
+                        android:textColor="#8C7365"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvStep3Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/poppins"
+                        android:text="Bank"
+                        android:textColor="#8C7365"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/lineStep3To4"
+                    android:layout_width="16dp"
+                    android:layout_height="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="#D0E2F0" />
+
+                <!-- Step 4: Cattle -->
+                <LinearLayout
+                    android:id="@+id/step4Container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStep4Circle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle_gray"
+                        android:gravity="center"
+                        android:text="4"
+                        android:textColor="#8C7365"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvStep4Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/poppins"
+                        android:text="Cattle"
+                        android:textColor="#8C7365"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/lineStep4To5"
+                    android:layout_width="16dp"
+                    android:layout_height="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="#D0E2F0" />
+
+                <!-- Step 5: Tag -->
+                <LinearLayout
+                    android:id="@+id/step5Container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStep5Circle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle_gray"
+                        android:gravity="center"
+                        android:text="5"
+                        android:textColor="#8C7365"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvStep5Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/poppins"
+                        android:text="Tag"
+                        android:textColor="#8C7365"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/lineStep5To6"
+                    android:layout_width="16dp"
+                    android:layout_height="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="#D0E2F0" />
+
+                <!-- Step 6: Docs -->
+                <LinearLayout
+                    android:id="@+id/step6Container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStep6Circle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle_gray"
+                        android:gravity="center"
+                        android:text="6"
+                        android:textColor="#8C7365"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvStep6Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/poppins"
+                        android:text="Docs"
+                        android:textColor="#8C7365"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/lineStep6To7"
+                    android:layout_width="16dp"
+                    android:layout_height="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="#D0E2F0" />
+
+                <!-- Step 7: Review -->
+                <LinearLayout
+                    android:id="@+id/step7Container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStep7Circle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle_gray"
+                        android:gravity="center"
+                        android:text="7"
+                        android:textColor="#8C7365"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvStep7Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/poppins"
+                        android:text="Review"
+                        android:textColor="#8C7365"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/lineStep7To8"
+                    android:layout_width="16dp"
+                    android:layout_height="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="#D0E2F0" />
+
+                <!-- Step 8: Submit -->
+                <LinearLayout
+                    android:id="@+id/step8Container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStep8Circle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle_gray"
+                        android:gravity="center"
+                        android:text="8"
+                        android:textColor="#8C7365"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvStep8Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/poppins"
+                        android:text="Submit"
+                        android:textColor="#8C7365"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/tvEnrollmentSequenceHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:fontFamily="@font/poppins"
+            android:text="Required order: KYC • Bank • Tagging • Cattle • Documents • Muzzle • BCS • Insured Amount • Review • Submit"
+            android:textColor="#8C7365"
+            android:textSize="10sp" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#E0000000">
+
+    <!-- Live Camera TextureView -->
+    <TextureView
+        android:id="@+id/tvCameraPreview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Darkened Vignette Overlay around Viewfinder -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#60000000" />
+
+    <!-- Top Header Bar -->
+    <RelativeLayout
+        android:id="@+id/layoutScannerHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:text="Scan Ear Tag Barcode"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/btnCloseScanner"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:clickable="true"
+            android:contentDescription="@string/app_name"
+            android:focusable="true"
+            android:padding="4dp"
+            android:src="@drawable/ic_back_arrow"
+            app:tint="@color/white" />
+    </RelativeLayout>
+
+    <!-- Viewfinder Box (Center) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/viewfinderBox"
+        android:layout_width="280dp"
+        android:layout_height="180dp"
+        android:layout_centerInParent="true"
+        app:cardBackgroundColor="@android:color/transparent"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#0072BC"
+        app:strokeWidth="2.5dp">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <!-- Scanning Red Laser Line -->
+            <View
+                android:id="@+id/laserLine"
+                android:layout_width="match_parent"
+                android:layout_height="2.5dp"
+                android:layout_centerInParent="true"
+                android:background="#FF3D00" />
+        </RelativeLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Subtitle Instruction below Viewfinder -->
+    <TextView
+        android:id="@+id/tvScannerInstruction"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/viewfinderBox"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="20dp"
+        android:gravity="center"
+        android:paddingHorizontal="32dp"
+        android:text="Align ear tag barcode within frame to scan automatically"
+        android:textColor="@color/white"
+        android:textSize="14sp" />
+
+    <!-- Detect Barcode Action Button -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSimulateQrScan"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="40dp"
+        android:text="Detect Barcode (KA-09-MD-4821)"
+        android:textColor="@color/white"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/terracotta"
+        app:cornerRadius="12dp" />
+
+</RelativeLayout>

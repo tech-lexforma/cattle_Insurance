@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Head -->
+    <path
+        android:fillColor="#E8D5C4"
+        android:pathData="M24,18m-6,0a6,6 0,1 0,12 0a6,6 0,1 0,-12 0" />
+    <!-- Medical Cap -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M17,16c0,-3.8 3.1,-7 7,-7s7,3.2 7,7H17z" />
+    <!-- Green Cross on Cap -->
+    <path
+        android:fillColor="#588B63"
+        android:pathData="M23,10h2v4h-2zM21,11h6v2h-6z" />
+    <!-- Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M14,36c0,-5.5 4.5,-10 10,-10s10,4.5 10,10v2H14v-2z" />
+    <!-- Red Cross on Coat -->
+    <path
+        android:fillColor="#C65D3A"
+        android:pathData="M29,30h3v3h-3zM28,31h5v1h-5z" />
+</vector>

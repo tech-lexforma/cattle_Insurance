@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="14dp"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="18dp"
+    app:cardElevation="1dp"
+    app:strokeColor="#E8E0D5"
+    app:strokeWidth="1dp">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp">
+
+        <!-- Top Row: Claim ID & Status Badge -->
+        <TextView
+            android:id="@+id/tvClaimId"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:text="CLM-2024-0841"
+            android:textColor="@color/grayText"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvStatusBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:background="@drawable/bg_pill_expired"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="4dp"
+            android:text="Rejected"
+            android:textColor="#C62828"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- Middle Row: Farmer Name -->
+        <TextView
+            android:id="@+id/tvFarmerName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/tvClaimId"
+            android:layout_marginTop="6dp"
+            android:text="Rajappa Gowda"
+            android:textColor="@color/darkText"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- Bottom Row: Amount & Pending Days -->
+        <TextView
+            android:id="@+id/tvAmount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/tvFarmerName"
+            android:layout_marginTop="6dp"
+            android:text="₹45,000"
+            android:textColor="@color/darkText"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvPendingDays"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignBottom="@id/tvAmount"
+            android:layout_alignParentEnd="true"
+            android:text="17d pending"
+            android:textColor="#0284C7"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+    </RelativeLayout>
+</com.google.android.material.card.MaterialCardView>
