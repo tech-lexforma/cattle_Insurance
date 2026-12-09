@@ -61,6 +61,8 @@ data class DiseaseHeatmapData(
     val highSeverityArea: String = "Hulikere East",
     val highSeverityAffectedFarmers: Int = 12,
     val highSeverityRelatedCases: Int = 17,
+    /** Exact live workflow records included in the displayed related-case count. */
+    val highSeverityCaseIds: List<String> = emptyList(),
     val hotspots: List<DiseaseHotspotPoint> = emptyList(),
     val mapAreas: List<HeatmapAreaPoint> = listOf(
         HeatmapAreaPoint("A1", "Hulikere East", 12.5250, 76.9050, 700.0, "HIGH", 12, 26, 17, 11, 6),

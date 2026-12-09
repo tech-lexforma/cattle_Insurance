@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.cattleinsurance.R
 import com.example.cattleinsurance.model.Resource
+import com.example.cattleinsurance.model.NewAnimalDraft
 import com.example.cattleinsurance.model.WorkflowCreateRequest
 import com.example.cattleinsurance.di.ServiceLocator
 import com.example.cattleinsurance.ui.RoleSelectionActivity
@@ -96,8 +97,12 @@ class RaiseRequestStep4Activity : AppCompatActivity() {
 
         if (selectedCattleTag.isNotBlank() && selectedCattleTag != "N/A") {
             layoutSummaryAnimalContainer.visibility = View.VISIBLE
-            val speciesPart = if (selectedCattleSpecies.isNotBlank()) " ($selectedCattleSpecies)" else ""
-            tvSummaryAnimal.text = "$selectedCattleTag$speciesPart"
+            tvSummaryAnimal.text = if (selectedCattleTag == RaiseRequestStep1Activity.NEW_CATTLE_TAG) {
+                "Newly bought cattle — ear tag will be captured during enrollment"
+            } else {
+                val speciesPart = if (selectedCattleSpecies.isNotBlank()) " ($selectedCattleSpecies)" else ""
+                "$selectedCattleTag$speciesPart"
+            }
         } else {
             layoutSummaryAnimalContainer.visibility = View.GONE
         }
@@ -131,9 +136,10 @@ class RaiseRequestStep4Activity : AppCompatActivity() {
                 finish()
                 return@setOnClickListener
             }
-            val animalId = selectedCattleTag.takeIf { it.isNotBlank() && it != "N/A" }
-            if (animalId == null) {
-                Toast.makeText(this, "Select a registered animal before submitting this request.", Toast.LENGTH_LONG).show()
+            val isNewCattle = selectedCattleTag == RaiseRequestStep1Activity.NEW_CATTLE_TAG
+            val animalId = selectedCattleTag.takeIf { it.isNotBlank() && it != "N/A" && !isNewCattle }
+            if (animalId == null && !isNewCattle) {
+                Toast.makeText(this, "Select an animal or choose newly bought cattle before submitting this request.", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             btnSubmitRequest.isEnabled = false
@@ -143,7 +149,9 @@ class RaiseRequestStep4Activity : AppCompatActivity() {
                     WorkflowCreateRequest(
                         caseType = "SERVICE_REQUEST",
                         farmerId = sessionManager.getFarmerId().orEmpty(),
-                        animalId = animalId,
+                        animalId = animalId.orEmpty(),
+                        requestPurpose = selectedTypeCode,
+                        newAnimal = if (isNewCattle) NewAnimalDraft() else null,
                         notes = "Request type: $selectedType\nFarmer reason: $descriptionText"
                     )
                 )) {

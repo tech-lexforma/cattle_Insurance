@@ -31,6 +31,10 @@ import kotlinx.coroutines.withContext
 
 class RaiseRequestStep1Activity : AppCompatActivity() {
 
+    companion object {
+        const val NEW_CATTLE_TAG = "NEW_CATTLE"
+    }
+
     private lateinit var btnBack: MaterialCardView
     private lateinit var etSearchCattle: EditText
     private lateinit var layoutCattleContainer: LinearLayout
@@ -117,10 +121,7 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
                             allCattleList.addAll(animals)
                             layoutCattleContainer.visibility = View.VISIBLE
                             renderCattleList(allCattleList)
-                        } else {
-                            // NO ANIMALS FOUND -> Directly skip Cattle step and go to Select Request
-                            skipToSelectRequest()
-                        }
+                        } else renderCattleList(emptyList())
                     } else {
                         allCattleList.clear()
                         layoutCattleContainer.visibility = View.GONE
@@ -130,20 +131,11 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
                 withContext(Dispatchers.Main) {
                     progressBar.visibility = View.GONE
                     allCattleList.clear()
-                    layoutCattleContainer.visibility = View.GONE
+                    layoutCattleContainer.visibility = View.VISIBLE
+                    renderCattleList(emptyList())
                 }
             }
         }
-    }
-
-    private fun skipToSelectRequest() {
-        val intent = Intent(this, RaiseRequestStep2Activity::class.java).apply {
-            putExtra("HAS_ANIMALS", false)
-            putExtra("SELECTED_CATTLE_TAG", "N/A")
-            putExtra("SELECTED_CATTLE_SPECIES", "")
-        }
-        startActivity(intent)
-        finish()
     }
 
     private fun setupSampleCattleData() {
@@ -159,6 +151,18 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
     private fun renderCattleList(list: List<AnimalModel>) {
         layoutCattleContainer.removeAllViews()
         val inflater = LayoutInflater.from(this)
+
+        // Farmers can begin a new-insurance journey before an animal has a tag.
+        // The Extension Agent validates all fields and replaces this draft state
+        // with the real tagged animal during enrollment.
+        val newCattleCard = inflater.inflate(R.layout.item_select_cattle_card, layoutCattleContainer, false) as MaterialCardView
+        newCattleCard.findViewById<TextView>(R.id.tvCattleTag).text = "Register newly bought cattle"
+        newCattleCard.findViewById<TextView>(R.id.tvCattleSpeciesAge).text = "Tagging and insurance will be completed by an Extension Agent"
+        newCattleCard.findViewById<TextView>(R.id.tvStatusBadge).text = "New"
+        newCattleCard.setOnClickListener {
+            selectCattleCard(NEW_CATTLE_TAG, "New cattle — tag pending", newCattleCard)
+        }
+        layoutCattleContainer.addView(newCattleCard)
 
         list.forEachIndexed { index, animal ->
             val cardView = inflater.inflate(R.layout.item_select_cattle_card, layoutCattleContainer, false) as MaterialCardView
@@ -180,6 +184,7 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
                 selectCattleCard(animal.tagNumber, animal.speciesAndAge, cardView)
             }
         }
+        if (list.isEmpty()) selectCattleCard(NEW_CATTLE_TAG, "New cattle — tag pending", newCattleCard)
     }
 
     private fun selectCattleCard(tag: String, species: String, card: MaterialCardView) {

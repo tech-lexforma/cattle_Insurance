@@ -14,6 +14,7 @@ data class DashboardSummary(
     @SerializedName("insured_animals") val insuredAnimals: Int? = 0,
     @SerializedName("active_claims") val activeClaims: Int? = 0,
     @SerializedName("open_requests") val openRequests: Int? = 0,
+    @SerializedName("total_requests") val totalRequests: Int? = 0,
     @SerializedName("settled_claims") val settledClaims: Int? = 0,
     @SerializedName("settled_claim_amount") val settledClaimAmount: Any? = null,
     @SerializedName("settled_amount") val settledAmount: Any? = null

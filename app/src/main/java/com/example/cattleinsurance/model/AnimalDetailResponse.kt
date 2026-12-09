@@ -70,6 +70,20 @@ data class AnimalTagActivationDto(
     @SerializedName("accuracy_meters") val accuracyMeters: Double? = null
 )
 
+data class AnimalReferenceDetailsDto(
+    @SerializedName("vaccination_details") val vaccinationDetails: String? = null,
+    @SerializedName("last_ai_date") val lastAiDate: String? = null,
+    @SerializedName("last_calving_date") val lastCalvingDate: String? = null,
+    @SerializedName("total_calvings") val totalCalvings: Int? = null
+)
+
+data class AnimalReferenceUpdateRequest(
+    @SerializedName("vaccination_details") val vaccinationDetails: String? = null,
+    @SerializedName("last_ai_date") val lastAiDate: String? = null,
+    @SerializedName("last_calving_date") val lastCalvingDate: String? = null,
+    @SerializedName("total_calvings") val totalCalvings: Int? = null
+)
+
 data class AnimalDetailData(
     @SerializedName("id") val id: String? = null,
     @SerializedName("tag_number") val tagNumber: String? = null,
@@ -77,6 +91,7 @@ data class AnimalDetailData(
     @SerializedName("status") val status: String? = null,
     @SerializedName("tag_verification_status") val tagVerificationStatus: String? = null,
     @SerializedName("tag_activation") val tagActivation: AnimalTagActivationDto? = null,
+    @SerializedName("reference_details") val referenceDetails: AnimalReferenceDetailsDto? = null,
     @SerializedName("photos") val photos: List<AnimalPhotoDto>? = null,
     @SerializedName("animal_information") val animalInformation: AnimalInformationDto? = null,
     @SerializedName("insurance") val insurance: AnimalInsuranceDto? = null

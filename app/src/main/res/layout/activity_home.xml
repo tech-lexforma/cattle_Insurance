@@ -188,7 +188,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/openRequest"
+                                android:text="Total Requests"
                                 android:textColor="#795548"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />

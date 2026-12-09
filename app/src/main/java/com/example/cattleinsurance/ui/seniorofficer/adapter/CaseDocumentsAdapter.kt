@@ -4,14 +4,14 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.example.cattleinsurance.databinding.ItemCaseDocumentBinding
-import com.example.cattleinsurance.model.CaseDocumentItem
+import com.example.cattleinsurance.model.WorkflowDocumentDto
 
 class CaseDocumentsAdapter(
-    private var items: List<CaseDocumentItem> = emptyList(),
-    private val onItemClick: (CaseDocumentItem) -> Unit
+    private var items: List<WorkflowDocumentDto> = emptyList(),
+    private val onItemClick: (WorkflowDocumentDto) -> Unit
 ) : RecyclerView.Adapter<CaseDocumentsAdapter.ViewHolder>() {
 
-    fun updateData(newItems: List<CaseDocumentItem>) {
+    fun updateData(newItems: List<WorkflowDocumentDto>) {
         items = newItems
         notifyDataSetChanged()
     }
@@ -34,10 +34,13 @@ class CaseDocumentsAdapter(
     inner class ViewHolder(private val binding: ItemCaseDocumentBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(item: CaseDocumentItem) {
-            binding.tvDocumentTitle.text = item.title
-            val verifiedText = if (item.isVerified) " • Verified" else ""
-            binding.tvDocumentMeta.text = "${item.typeText} • ${item.sizeText}$verifiedText"
+        fun bind(item: WorkflowDocumentDto) {
+            binding.tvDocumentTitle.text = when {
+                item.storagePath?.startsWith("claim-settlements/") == true -> "Claim settlement advice"
+                item.id.startsWith("policy-") -> "Insurance policy"
+                else -> "Submitted document"
+            }
+            binding.tvDocumentMeta.text = (item.contentType ?: "Document").replaceFirstChar { it.uppercase() } + " • Available for review"
 
             binding.btnOpen.setOnClickListener { onItemClick(item) }
             binding.root.setOnClickListener { onItemClick(item) }

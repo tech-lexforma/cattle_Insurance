@@ -1,6 +1,7 @@
 package com.example.cattleinsurance.ui.seniorofficer
 
 import android.app.AlertDialog
+import android.content.res.ColorStateList
 import android.content.Context
 import android.os.Bundle
 import android.text.Editable
@@ -9,6 +10,7 @@ import android.widget.Toast
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.view.View
+import androidx.core.content.ContextCompat
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -29,9 +31,10 @@ import kotlinx.coroutines.launch
 class SeniorOfficerFarmersActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySeniorOfficerFarmersBinding
     private lateinit var adapter: SeniorOfficerFarmersAdapter
-    private var selectedRole = 1
+    private var selectedRole = 0
     private var people: List<SeniorPersonDto> = emptyList()
-    private val roleNames = mapOf(1 to "Farmers", 3 to "Vets", 4 to "Extension Agents", 2 to "Assigners", 5 to "Office Assistants")
+    private val peopleByRole = mutableMapOf<Int, List<SeniorPersonDto>>()
+    private val roleNames = mapOf(0 to "All people", 1 to "Farmers", 3 to "Vets", 4 to "Extension Agents", 2 to "Assigners", 5 to "Office Assistants")
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(LocaleHelper.applyLanguageContext(newBase))
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +47,7 @@ class SeniorOfficerFarmersActivity : AppCompatActivity() {
         binding.cardSelectCamp.visibility = View.GONE
         binding.btnBack.setOnClickListener { finish() }
         binding.cardSelectCamp.setOnClickListener { Toast.makeText(this, "Change MPCS from Home; People updates to that scope.", Toast.LENGTH_SHORT).show() }
-        binding.btnPeopleFarmers.setOnClickListener { selectRole(1) }; binding.btnPeopleVets.setOnClickListener { selectRole(3) }
+        binding.btnPeopleAll.setOnClickListener { selectRole(0) }; binding.btnPeopleFarmers.setOnClickListener { selectRole(1) }; binding.btnPeopleVets.setOnClickListener { selectRole(3) }
         binding.btnPeopleEa.setOnClickListener { selectRole(4) }; binding.btnPeopleAssigner.setOnClickListener { selectRole(2) }
         binding.btnPeopleAssistant.setOnClickListener { selectRole(5) }
         binding.etSearchFarmers.addTextChangedListener(object : TextWatcher {
@@ -52,37 +55,65 @@ class SeniorOfficerFarmersActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = render()
             override fun afterTextChanged(s: Editable?) = Unit
         })
-        selectRole(1)
+        selectRole(0)
     }
-    private fun selectRole(role: Int) { selectedRole = role; binding.tvPeopleHeading.text = roleNames[role]; loadPeople() }
+    private fun selectRole(role: Int) {
+        selectedRole = role
+        binding.tvPeopleHeading.text = roleNames[role]
+        updateRoleSelection()
+        if (peopleByRole.isEmpty()) loadPeople() else render()
+    }
+
+    private fun updateRoleSelection(showSelection: Boolean = true) {
+        val tabs = mapOf(0 to binding.btnPeopleAll, 1 to binding.btnPeopleFarmers, 3 to binding.btnPeopleVets, 4 to binding.btnPeopleEa, 2 to binding.btnPeopleAssigner, 5 to binding.btnPeopleAssistant)
+        tabs.forEach { (role, button) ->
+            val active = showSelection && role == selectedRole
+            val fill = ContextCompat.getColor(this, if (active) com.example.cattleinsurance.R.color.terracotta else com.example.cattleinsurance.R.color.white)
+            val stroke = ContextCompat.getColor(this, if (active) com.example.cattleinsurance.R.color.terracotta else com.example.cattleinsurance.R.color.grayText)
+            button.backgroundTintList = ColorStateList.valueOf(fill)
+            button.strokeColor = ColorStateList.valueOf(stroke)
+            button.setTextColor(ContextCompat.getColor(this, if (active) com.example.cattleinsurance.R.color.white else com.example.cattleinsurance.R.color.terracotta))
+        }
+    }
     private fun loadPeople() = lifecycleScope.launch {
         val mpcsId = SessionManager(this@SeniorOfficerFarmersActivity).getMpcsId()
         if (mpcsId <= 0) { binding.tvShowingCount.text = "Choose an MPCS from Home"; adapter.updateData(emptyList()); return@launch }
-        binding.tvShowingCount.text = "Loading ${roleNames[selectedRole]}…"
-        when (val response = ServiceLocator.getWorkflowRepository().seniorPeople(mpcsId, selectedRole)) {
-            is Resource.Success -> { people = response.data; render() }
-            is Resource.Error -> { people = emptyList(); render(); Toast.makeText(this@SeniorOfficerFarmersActivity, response.message, Toast.LENGTH_LONG).show() }
-            Resource.Loading -> Unit
+        binding.tvShowingCount.text = "Loading people…"
+        peopleByRole.clear()
+        roleNames.keys.forEach { role ->
+            when (val response = ServiceLocator.getWorkflowRepository().seniorPeople(mpcsId, role)) {
+                is Resource.Success -> peopleByRole[role] = response.data
+                is Resource.Error -> peopleByRole[role] = emptyList()
+                Resource.Loading -> Unit
+            }
         }
+        render()
     }
     private fun render() {
         val search = binding.etSearchFarmers.text?.toString()?.trim().orEmpty()
-        val visible = people.filter { search.isBlank() || it.name.contains(search, true) || it.phone.orEmpty().contains(search) || it.code.orEmpty().contains(search, true) }
+        binding.tvPeopleHeading.text = if (search.isBlank()) roleNames[selectedRole] else "Search results"
+        updateRoleSelection(showSelection = search.isBlank())
+        // Tabs control the browsing view. A typed search deliberately spans
+        // every live role in this MPCS so the operator never has to guess a tab.
+        people = if (search.isBlank() && selectedRole != 0) peopleByRole[selectedRole].orEmpty() else peopleByRole.values.flatten()
+        val visible = people.distinctBy { it.id }.filter { search.isBlank() || it.name.contains(search, true) || it.phone.orEmpty().contains(search) || it.code.orEmpty().contains(search, true) || it.roleName.contains(search, true) }
         adapter.updateData(visible.map {
             FarmerRecord(
                 farmerId = it.id, name = it.name, registeredDate = "Live account", societyName = "Selected MPCS",
                 campName = it.roleName, mobile = it.phone ?: "No contact", village = it.code ?: "No code",
-                address = "Active assignments: ${it.activeAssignments}", cattleCount = it.activeAssignments,
+                address = "Live account", cattleCount = it.activeAssignments,
                 casesCount = it.inProgress, pendingCasesCount = 0, inProgressCasesCount = it.inProgress,
                 completedCasesCount = it.completedWork, statusSummary = "${it.completedWork} completed"
             )
         })
-        binding.tvShowingCount.text = "${visible.size} ${roleNames[selectedRole]} in selected MPCS"
+        binding.tvShowingCount.text = if (search.isBlank()) "${visible.size} ${roleNames[selectedRole]} in selected MPCS" else "${visible.size} matching people across this MPCS"
     }
     private fun showManageDialog(person: SeniorPersonDto) {
         val state = if (person.isActive) "Active" else "Deactivated"
+        val fieldRole = person.roleName.equals("Veterinarian", true) || person.roleName.equals("Extension Agent", true)
+        val workload = if (fieldRole) "\nAssigned: ${person.activeAssignments} • In progress: ${person.inProgress} • Completed: ${person.completedWork}" else ""
         AlertDialog.Builder(this).setTitle(person.name)
-            .setMessage("${person.roleName} • $state\nAssigned: ${person.activeAssignments} • In progress: ${person.inProgress} • Completed: ${person.completedWork}\n\nDeactivation is blocked until active work is reassigned.")
+            .setMessage("${person.roleName} • $state$workload\n\nDeactivation is blocked until active work is reassigned.")
             .setNegativeButton("Close", null)
             .setNeutralButton("Edit account") { _, _ -> editAccount(person) }
             .apply { if (person.isActive) setPositiveButton("Deactivate") { _, _ -> deactivate(person) } }.show()

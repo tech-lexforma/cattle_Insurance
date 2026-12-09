@@ -1,5 +1,7 @@
 package com.example.cattleinsurance.ui.farmer
 
+import android.app.AlertDialog
+import android.app.DatePickerDialog
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -9,15 +11,19 @@ import android.os.Bundle
 import android.os.Environment
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.example.cattleinsurance.R
 import com.example.cattleinsurance.model.AnimalDetailData
+import com.example.cattleinsurance.model.AnimalReferenceUpdateRequest
 import com.example.cattleinsurance.model.AnimalStatus
 import com.example.cattleinsurance.model.Resource
 import com.example.cattleinsurance.utils.BottomTab
@@ -26,6 +32,12 @@ import com.example.cattleinsurance.utils.NavigationUtils
 import com.example.cattleinsurance.utils.SessionManager
 import com.example.cattleinsurance.viewmodel.AnimalDetailsViewModel
 import com.google.android.material.card.MaterialCardView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class AnimalDetailsActivity : AppCompatActivity() {
 
@@ -126,6 +138,7 @@ class AnimalDetailsActivity : AppCompatActivity() {
         btnPrimaryAction = findViewById(R.id.btnPrimaryAction)
 
         btnBack.setOnClickListener { finish() }
+        findViewById<TextView>(R.id.btnEditAnimalReference).setOnClickListener { showReferenceDetailsEditor() }
 
         btnPrimaryAction.setOnClickListener {
             val actionText = btnPrimaryAction.text.toString()
@@ -242,17 +255,29 @@ class AnimalDetailsActivity : AppCompatActivity() {
         // This is server data, so the Farmer always sees the same activated
         // tag location captured by the Extension Agent, even on another device.
         data.tagActivation?.let { activation ->
-            findViewById<TextView>(R.id.tvTaggingLocation)?.text = activation.locationText.orEmpty().ifBlank { "Location not recorded" }
-            findViewById<TextView>(R.id.tvTaggingLandmark)?.text = "GPS-tagged animal record"
-            findViewById<TextView>(R.id.tvGpsCoordinates)?.text = when {
+            val gpsCaptured = activation.state.equals("ACTIVATED", ignoreCase = true) &&
+                (!activation.locationText.isNullOrBlank() || (activation.latitude != null && activation.longitude != null))
+            findViewById<View>(R.id.cardGpsLocationDetails)?.visibility = if (gpsCaptured) View.VISIBLE else View.GONE
+            if (gpsCaptured) {
+                findViewById<TextView>(R.id.tvTaggingLocation)?.text = activation.locationText.orEmpty().ifBlank { "GPS location captured" }
+                findViewById<TextView>(R.id.tvTaggingLandmark)?.text = "GPS-tagged animal record"
+                findViewById<TextView>(R.id.tvGpsCoordinates)?.text = when {
                 activation.latitude != null && activation.longitude != null -> {
                     val accuracy = activation.accuracyMeters?.let { " • ±${it}m" }.orEmpty()
                     "GPS: ${activation.latitude}, ${activation.longitude}$accuracy"
                 }
                 else -> "GPS unavailable"
+                }
+                findViewById<TextView>(R.id.tvTaggingTimestamp)?.text = activation.activatedAt.orEmpty().ifBlank { "Not activated" }
+                findViewById<TextView>(R.id.tvGpsStatusPill)?.text = "Captured"
             }
-            findViewById<TextView>(R.id.tvTaggingTimestamp)?.text = activation.activatedAt.orEmpty().ifBlank { "Not activated" }
-            findViewById<TextView>(R.id.tvGpsStatusPill)?.text = if (activation.state == "ACTIVATED") "Captured" else "Not activated"
+        }
+
+        data.referenceDetails?.let { reference ->
+            findViewById<TextView>(R.id.tvVaccinationDetails).text = reference.vaccinationDetails.orDisplayValue()
+            findViewById<TextView>(R.id.tvLastAiDate).text = reference.lastAiDate.orDisplayValue()
+            findViewById<TextView>(R.id.tvLastCalvingDate).text = reference.lastCalvingDate.orDisplayValue()
+            findViewById<TextView>(R.id.tvTotalCalvings).text = reference.totalCalvings?.toString() ?: "Not recorded"
         }
 
         data.animalInformation?.let { info ->
@@ -342,6 +367,72 @@ class AnimalDetailsActivity : AppCompatActivity() {
 
     private fun String?.orDisplayValue(): String =
         this?.takeIf { it.isNotBlank() } ?: "Not available"
+
+    private fun showReferenceDetailsEditor() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padding = (20 * resources.displayMetrics.density).toInt()
+            setPadding(padding, 0, padding, 0)
+        }
+        fun field(hint: String, value: String = "", numeric: Boolean = false): EditText = EditText(this).apply {
+            this.hint = hint
+            setText(value)
+            if (numeric) inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            content.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        val vaccination = field("Vaccination details", findViewById<TextView>(R.id.tvVaccinationDetails).text.toString().takeUnless { it == "Not available" }.orEmpty())
+        val lastAi = field("Last AI date (YYYY-MM-DD)", findViewById<TextView>(R.id.tvLastAiDate).text.toString().takeUnless { it == "Not available" }.orEmpty())
+        val lastCalving = field("Last calving date (YYYY-MM-DD)", findViewById<TextView>(R.id.tvLastCalvingDate).text.toString().takeUnless { it == "Not available" }.orEmpty())
+        val totalCalvings = field("Total calvings", findViewById<TextView>(R.id.tvTotalCalvings).text.toString().takeUnless { it == "Not recorded" }.orEmpty(), true)
+        fun openDatePicker(target: EditText) {
+            val calendar = Calendar.getInstance()
+            DatePickerDialog(this, { _, year, month, day ->
+                target.setText(String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day))
+            }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show()
+        }
+        lastAi.setOnClickListener { openDatePicker(lastAi) }
+        lastCalving.setOnClickListener { openDatePicker(lastCalving) }
+        AlertDialog.Builder(this)
+            .setTitle("Health, calving & insemination")
+            .setMessage("Optional reference details. They do not affect insurance valuation.")
+            .setView(content)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                val total = totalCalvings.text.toString().trim().takeIf { it.isNotBlank() }?.toIntOrNull()
+                if (totalCalvings.text.isNotBlank() && total == null) {
+                    Toast.makeText(this, "Total calvings must be a number", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                saveReferenceDetails(
+                    vaccination.text.toString().trim().takeIf { it.isNotBlank() },
+                    lastAi.text.toString().trim().takeIf { it.isNotBlank() },
+                    lastCalving.text.toString().trim().takeIf { it.isNotBlank() },
+                    total
+                )
+            }
+            .show()
+    }
+
+    private fun saveReferenceDetails(vaccination: String?, lastAi: String?, lastCalving: String?, totalCalvings: Int?) {
+        val farmerCode = SessionManager(this).getFarmerCode().orEmpty()
+        if (farmerCode.isBlank() || currentAnimalTag.isBlank()) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            val response = try {
+                com.example.cattleinsurance.network.RetrofitInstance.apiInterface.updateAnimalReferenceDetails(
+                    farmerCode, currentAnimalTag,
+                    AnimalReferenceUpdateRequest(vaccination, lastAi, lastCalving, totalCalvings)
+                )
+            } catch (_: Exception) { null }
+            withContext(Dispatchers.Main) {
+                if (response?.isSuccessful == true) {
+                    Toast.makeText(this@AnimalDetailsActivity, "Reference details saved", Toast.LENGTH_SHORT).show()
+                    animalDetailsViewModel.fetchAnimalDetails(farmerCode, currentAnimalTag)
+                } else {
+                    Toast.makeText(this@AnimalDetailsActivity, "Could not save reference details. Please try again.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
 
     private fun updateActionButtons(status: AnimalStatus) {
         when (status) {

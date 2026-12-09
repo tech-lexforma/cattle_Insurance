@@ -88,7 +88,7 @@ class RaiseRequestStep2Activity : AppCompatActivity() {
         btnNext.setOnClickListener {
             // Validation: retagging & animal_transfer require mandatory animal selection
             if (selectedTypeCode == "retagging" || selectedTypeCode == "animal_transfer") {
-                if (selectedCattleTag.isBlank() || selectedCattleTag == "N/A" || !hasAnimals) {
+                if (selectedCattleTag.isBlank() || selectedCattleTag == "N/A" || selectedCattleTag == RaiseRequestStep1Activity.NEW_CATTLE_TAG || !hasAnimals) {
                     val message = if (selectedTypeCode == "retagging") {
                         "Please select an animal for retagging request."
                     } else {

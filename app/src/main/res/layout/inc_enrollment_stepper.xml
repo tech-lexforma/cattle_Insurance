@@ -367,7 +367,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:fontFamily="@font/poppins"
-            android:text="Required order: KYC • Bank • Tagging • Cattle • Documents • Muzzle • BCS • Insured Amount • Review • Submit"
+            android:text="Required order: KYC • Bank • Tagging • Cattle • Documents • Muzzle • Insured Amount • Review • Submit"
             android:textColor="#8C7365"
             android:textSize="10sp" />
     </LinearLayout>

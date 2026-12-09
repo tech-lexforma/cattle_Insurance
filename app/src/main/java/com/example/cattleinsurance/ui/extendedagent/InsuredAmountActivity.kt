@@ -72,7 +72,7 @@ class InsuredAmountActivity : AppCompatActivity() {
         }
 
         initializeViews()
-        com.example.cattleinsurance.utils.StepperUtils.configureStepper(findViewById(R.id.layoutStepper), 8, "Insured amount")
+        com.example.cattleinsurance.utils.StepperUtils.configureStepper(findViewById(R.id.layoutStepper), 7, "Insured amount")
         calculateValuation()
         populateData()
         setupListeners()
@@ -104,15 +104,10 @@ class InsuredAmountActivity : AppCompatActivity() {
     }
 
     private fun calculateValuation() {
-        // Base valuation: ₹80,000. Adjustment based on BCS (3.5 = -₹4,000 -> ₹76,000)
-        val score = enrollmentData.bodyScore
+        // The final insured amount is an authorized manual field valuation.
+        // BCS is not an underwriting or workflow requirement.
         val baseVal = 80000
-        val adjustment = when {
-            score >= 4.5f -> 2000
-            score >= 3.5f -> -4000
-            score >= 2.5f -> -8000
-            else -> -12000
-        }
+        val adjustment = 0
         val finalVal = baseVal + adjustment
 
         enrollmentData.baseAnimalValue = baseVal
@@ -130,7 +125,7 @@ class InsuredAmountActivity : AppCompatActivity() {
         tvAnimalAgeWeight.text = enrollmentData.ageWeightInfo
         tvMuzzleIdLink.text = "Muzzle ID: ${enrollmentData.muzzleId}"
 
-        tvBcsSummary.text = "${enrollmentData.bodyScore} / 5 • Good"
+        tvBcsSummary.text = "Manual field valuation"
 
         val confirmedAmount = enrollmentData.finalInsuredAmount
         val formattedFinal = "₹%,d".format(confirmedAmount)
@@ -140,7 +135,7 @@ class InsuredAmountActivity : AppCompatActivity() {
 
         renderConfirmedAmount(confirmedAmount, showSuggestedBasis = true)
         tvBaseAnimalValue.text = formattedBase
-        tvBcsAdjustmentLabel.text = "BCS reference at ${enrollmentData.bodyScore} / 5"
+        tvBcsAdjustmentLabel.text = "Field valuation adjustment"
         tvBcsAdjustmentVal.text = formattedAdj
         etConfirmedInsuredAmount.setText(confirmedAmount.toString())
     }
@@ -152,7 +147,7 @@ class InsuredAmountActivity : AppCompatActivity() {
         tvEstimatedAmountText.text = formatted
         tvBreakdownFinal.text = formatted
         tvEstimatedDisclaimer.text = if (showSuggestedBasis) {
-            "Suggested from animal details and BCS. You may enter the final insured amount below."
+            "Suggested from animal details. You may enter the final insured amount below."
         } else {
             "Confirmed manually by the Extension Agent. Estimated annual premium: ₹%,d.".format(premium)
         }
@@ -181,7 +176,7 @@ class InsuredAmountActivity : AppCompatActivity() {
         btnSubmitAndReview.setOnClickListener {
             val confirmedVal = etConfirmedInsuredAmount.text.toString().toIntOrNull() ?: enrollmentData.finalInsuredAmount
             if (confirmedVal !in allowedMinimum()..allowedMaximum()) {
-                android.widget.Toast.makeText(this, "Allowed range for this BCS valuation: ₹${allowedMinimum()}–₹${allowedMaximum()}", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this, "Allowed insured range: ₹${allowedMinimum()}–₹${allowedMaximum()}", android.widget.Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 

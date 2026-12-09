@@ -48,13 +48,10 @@ class SeniorOfficerCaseReviewActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         binding.btnBack.setOnClickListener { finish() }
 
-        binding.btnPdfIcon.setOnClickListener {
-            val intent = Intent(this, com.example.cattleinsurance.ui.PdfViewerActivity::class.java).apply {
-                putExtra("PDF_TITLE", "Case $caseId Report.pdf")
-                putExtra("PDF_FILE_NAME", "case_${caseId}_report.pdf")
-            }
-            startActivity(intent)
-        }
+        // A case may have photos, PDFs, or no submitted documents.  The
+        // document screen receives the signed URLs from the live case record;
+        // never generate a sample PDF for a real workflow case.
+        binding.btnPdfIcon.setOnClickListener { openReportsAndDocuments() }
 
         binding.btnDocsCount.setOnClickListener {
             openReportsAndDocuments()
@@ -143,7 +140,11 @@ class SeniorOfficerCaseReviewActivity : AppCompatActivity() {
         binding.tvFarmerLivestockStatus.text = case.policy?.status?.replace('_', ' ') ?: "Not recorded"
         binding.tvVetExamStatus.text = if (case.assignedVetName.isNullOrBlank()) "Not assigned" else "Assigned"
         binding.btnDocsCount.text = "${case.documents.size} document${if (case.documents.size == 1) "" else "s"} ›"
-        binding.tvCampInchargeReview.text = case.campReviewStatus?.replace('_', ' ') ?: "Not required"
+        binding.tvCampInchargeReview.text = when (case.status) {
+            "VET_EDIT_APPROVED" -> "Waiting for veterinarian resubmission"
+            "VET_EDIT_REQUESTED" -> "Waiting for Camp In-charge decision"
+            else -> case.campReviewStatus?.replace('_', ' ') ?: "Not required"
+        }
         binding.tvDoctorExamDate.text = case.assignedVetName?.let { "Veterinarian: $it" } ?: "Veterinarian not assigned"
 
         // Only claims can reach Senior Officer final review. Enrollment and
@@ -151,8 +152,9 @@ class SeniorOfficerCaseReviewActivity : AppCompatActivity() {
         val isClaim = case.caseType.equals("CLAIM", ignoreCase = true)
         binding.btnDocsCount.visibility = View.VISIBLE
         binding.btnReviewDocs.visibility = View.VISIBLE
-        binding.btnRequestReexam.visibility = if (isClaim) View.VISIBLE else View.GONE
-        binding.btnProceedFinalDecision.visibility = if (isClaim) View.VISIBLE else View.GONE
+        val isDecisionPending = case.status.equals("CAMP_REVIEW_APPROVED", ignoreCase = true)
+        binding.btnRequestReexam.visibility = if (isClaim && isDecisionPending) View.VISIBLE else View.GONE
+        binding.btnProceedFinalDecision.visibility = if (isClaim && isDecisionPending) View.VISIBLE else View.GONE
         binding.btnPdfIcon.visibility = if (case.documents.isNotEmpty()) View.VISIBLE else View.GONE
     }
 }

@@ -69,34 +69,36 @@ class SeniorOfficerAreaDiseaseDetailsActivity : AppCompatActivity() {
     private fun loadLiveAreaDetails() = lifecycleScope.launch {
         val selectedMpcsId = SessionManager(this@SeniorOfficerAreaDiseaseDetailsActivity).getMpcsId()
         if (selectedMpcsId <= 0L) return@launch
+        val heatmap = ServiceLocator.getWorkflowRepository().heatmap(selectedMpcsId)
+        val topCaseIds = (heatmap as? Resource.Success)?.data?.highSeverityCaseIds.orEmpty()
         when (val response = ServiceLocator.getWorkflowRepository().seniorMpcsQueue(selectedMpcsId)) {
             is Resource.Success -> {
-                val cases = response.data
-                    // This is a Senior Officer decision view. Service requests belong to
-                    // Camp review, so including them made the impact total disagree with
-                    // the Senior Officer's My Task queue.
-                    .filter { it.caseType == "CLAIM" }
-                relatedCaseIds = ArrayList(cases.map { it.id })
+                // The heat-map number is authoritative for this area.  Never
+                // recalculate it from a broader MPCS queue or a claim-only subset.
+                val cases = response.data.filter { it.id in topCaseIds }
+                relatedCaseIds = ArrayList(topCaseIds)
                 val completed = cases.count { it.status in setOf("CLAIM_PAID", "CLAIM_REJECTED", "REQUEST_RESOLVED") }
                 val active = cases.size - completed
-                val severity = when { active >= 10 -> "High"; active >= 4 -> "Moderate"; active > 0 -> "Low"; else -> "No active" }
+                // Must match the server heat-map thresholds: Low ≤10,
+                // Moderate 11–50, High >50.
+                val severity = when { active > 50 -> "High"; active > 10 -> "Moderate"; active > 0 -> "Low"; else -> "No active" }
                 val farmers = cases.groupBy { it.farmerId }.map { (id, items) ->
                     AffectedFarmerSummary(items.first().farmerName ?: "Farmer ${id.take(8)}", 1,
                         items.count { it.status !in setOf("CLAIM_PAID", "CLAIM_REJECTED", "REQUEST_RESOLVED") }, id)
                 }
                 binding.tvAreaTitle.text = SessionManager(this@SeniorOfficerAreaDiseaseDetailsActivity).getMpcsName() ?: "Selected MPCS"
                 binding.tvSocietyCamp.text = "MPCS-scoped live operational cases"
-                binding.tvDiseaseSeverity.text = "Live operational cases · $severity severity"
+                binding.tvDiseaseSeverity.text = "Live operational cases in this area · $severity severity"
                 binding.tvAffectedFarmers.text = farmers.size.toString()
                 binding.tvAffectedLivestock.text = cases.map { it.animalId }.distinct().size.toString()
-                binding.tvRelatedCases.text = cases.size.toString()
+                binding.tvRelatedCases.text = topCaseIds.size.toString()
                 binding.tvActiveCases.text = active.toString()
                 binding.tvCompletedCases.text = completed.toString()
                 binding.tvLastReported.text = cases.maxByOrNull { it.createdAt }?.createdAt?.let {
                     com.example.cattleinsurance.utils.DateTimeUtils.formatToIst(it)
                 } ?: "No cases reported"
                 binding.tvMonitoringNotes.text = if (cases.isEmpty()) "No live cases are recorded for this MPCS." else "Cases and farmers shown below are restricted to the selected MPCS."
-                binding.btnViewRelatedCases.text = "View all ${cases.size} related case${if (cases.size == 1) "" else "s"}"
+                binding.btnViewRelatedCases.text = "View all ${topCaseIds.size} related case${if (topCaseIds.size == 1) "" else "s"}"
                 adapter.updateData(farmers)
             }
             is Resource.Error -> Toast.makeText(this@SeniorOfficerAreaDiseaseDetailsActivity, response.message, Toast.LENGTH_LONG).show()

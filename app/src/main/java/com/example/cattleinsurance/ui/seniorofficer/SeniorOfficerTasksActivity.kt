@@ -59,6 +59,9 @@ class SeniorOfficerTasksActivity : AppCompatActivity() {
             else -> "Work"
         }
         binding.tvCampName.text = SessionManager(this).getMpcsName() ?: "Select MPCS from Home"
+        // Scope is selected once on Home; Work is a straight searchable case
+        // register and must not look like it has a second dropdown.
+        binding.cardSelectCamp.visibility = android.view.View.GONE
         setupClickListeners()
         setupSearch()
         binding.swipeRefreshLayout.setOnRefreshListener {
@@ -136,12 +139,12 @@ class SeniorOfficerTasksActivity : AppCompatActivity() {
                 is Resource.Success -> {
                     val search = binding.etSearchTasks.text.toString().trim()
                     val caseItems = state.data
-                        // Area impact counts CLAIM records. Requerying the same
-                        // selected MPCS and filtering by type is resilient to an
-                        // Activity restored from an older intent after an app update.
-                        .filter { !operationalScope || it.caseType == "CLAIM" }
-                        .filter { operationalScope || caseIdScope.isEmpty() || it.id in caseIdScope }
+                        // Area details hands us the exact IDs counted by the
+                        // heat-map. Do not silently convert that set to claims
+                        // only, otherwise “View all N related cases” lies.
+                        .filter { caseIdScope.isEmpty() || it.id in caseIdScope }
                         .filter { farmerIdFilter == null || it.farmerId == farmerIdFilter }
+                        .filter { search.isBlank() || it.id.contains(search, true) || it.caseNumber.contains(search, true) || it.farmerName.orEmpty().contains(search, true) || it.animalTagNumber.orEmpty().contains(search, true) }
                         // This is the MPCS case register. It deliberately shows
                         // every operational case counted on Home/Area details;
                         // action availability remains controlled by the server.
@@ -153,7 +156,7 @@ class SeniorOfficerTasksActivity : AppCompatActivity() {
                                 workflowFarmerId = it.farmerId,
                                 farmerId = it.farmerPhone ?: it.farmerCode ?: it.farmerId,
                                 cattleTag = it.animalTagNumber ?: it.animalId,
-                                category = "Claim • ${it.caseNumber}",
+                                category = "${it.caseType.replace('_', ' ').lowercase().replaceFirstChar { c -> c.titlecase() }} • ${it.caseNumber}",
                                 status = it.status.replace('_', ' '),
                                 updatedTime = DateTimeUtils.formatToIst(it.createdAt)
                             )
@@ -167,8 +170,10 @@ class SeniorOfficerTasksActivity : AppCompatActivity() {
                                 else -> it.status.contains(selectedFilter, true)
                             }
                         }
-                        .filter { search.isBlank() || it.caseId.contains(search, true) || it.farmerName.contains(search, true) }
                     val items = if (farmerIdFilter != null || operationalScope || caseIdScope.isNotEmpty()) {
+                        caseItems
+                    } else if (search.isNotBlank()) {
+                        // A direct search is a case lookup, not a farmer grouping.
                         caseItems
                     } else {
                         caseItems.groupBy { it.workflowFarmerId }.map { (farmerId, farmerCases) ->
@@ -187,10 +192,12 @@ class SeniorOfficerTasksActivity : AppCompatActivity() {
                         }
                     }
                     adapter.updateData(items)
-                    binding.tvLiveCaseCount.text = if (farmerIdFilter != null) {
+                    binding.tvLiveCaseCount.text = if (search.isNotBlank()) {
+                        "${items.size} matching case${if (items.size == 1) "" else "s"} in this MPCS"
+                    } else if (farmerIdFilter != null) {
                         "${items.size} workflow step${if (items.size == 1) "" else "s"} for this farmer"
                     } else if (operationalScope) {
-                        "${items.size} related claim case${if (items.size == 1) "" else "s"} in this MPCS"
+                        "${items.size} related case${if (items.size == 1) "" else "s"} in this affected area"
                     } else {
                         "${items.size} farmer${if (items.size == 1) "" else "s"} with live work in this MPCS"
                     }

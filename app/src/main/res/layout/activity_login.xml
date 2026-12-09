@@ -112,8 +112,11 @@
 
                     <TextView
                         android:id="@+id/tvSelectedRole"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:text="@string/farmer"
                         android:textColor="#2E7D32"
                         android:textSize="@dimen/text_16sp"
@@ -121,10 +124,9 @@
 
                     <TextView
                         android:id="@+id/tvAccountLabel"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/dimen_6dp"
-                        android:layout_weight="1"
+                        android:visibility="gone"
                         android:text="@string/account"
                         android:textColor="@color/grayText"
                         android:textSize="@dimen/text_14sp" />
@@ -135,6 +137,7 @@
                         android:layout_height="wrap_content"
                         android:clickable="true"
                         android:focusable="true"
+                        android:layout_marginStart="@dimen/dimen_8dp"
                         android:padding="@dimen/dimen_4dp"
                         android:text="@string/change"
                         android:textColor="@color/blue"

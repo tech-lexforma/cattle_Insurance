@@ -40,10 +40,10 @@ class SeniorOfficerFarmersAdapter(
             val context = binding.root.context
             binding.tvFarmerName.text = item.name
             binding.tvFarmerIdVillage.text = "${item.farmerId} • ${item.village}"
-            val isFarmer = item.campName.equals("Farmer", ignoreCase = true) || item.campName.equals("Farmers", ignoreCase = true)
-            binding.tvCattleCases.visibility = if (isFarmer) android.view.View.GONE else android.view.View.VISIBLE
-            binding.tvStatusSummary.visibility = if (isFarmer) android.view.View.GONE else android.view.View.VISIBLE
-            if (!isFarmer) {
+            val isFieldWorker = item.campName.equals("Veterinarian", ignoreCase = true) || item.campName.equals("Extension Agent", ignoreCase = true)
+            binding.tvCattleCases.visibility = if (isFieldWorker) android.view.View.VISIBLE else android.view.View.GONE
+            binding.tvStatusSummary.visibility = if (isFieldWorker) android.view.View.VISIBLE else android.view.View.GONE
+            if (isFieldWorker) {
                 binding.tvCattleCases.text = "Assigned ${item.cattleCount} • In progress ${item.casesCount}"
                 binding.tvStatusSummary.text = item.statusSummary
             }

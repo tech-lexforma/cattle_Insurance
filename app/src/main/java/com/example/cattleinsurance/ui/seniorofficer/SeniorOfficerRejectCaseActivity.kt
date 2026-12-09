@@ -66,24 +66,19 @@ class SeniorOfficerRejectCaseActivity : AppCompatActivity() {
                 .setTitle("Confirm Rejection")
                 .setMessage("Are you sure you want to reject this case? This action is irreversible.")
                 .setPositiveButton("Confirm Reject") { _, _ ->
-                    ServiceLocator.getCaseRepository(this).finalDecisionBySeniorOfficer(
-                        caseId = caseId,
-                        action = "REJECT",
-                        reason = "$reason: $remarks"
-                    )
-
                     lifecycleScope.launch {
-                        try {
-                            ServiceLocator.getWorkflowRepository().action(
-                                caseId,
-                                WorkflowActionRequest(action = "SENIOR_REJECT", reason = "$reason: $remarks")
-                            )
-                        } catch (_: Exception) {}
-
-                        startActivity(Intent(this@SeniorOfficerRejectCaseActivity, SeniorOfficerCaseRejectedActivity::class.java).apply {
-                            putExtra("CASE_ID", caseId)
-                        })
-                        finish()
+                        when (val result = ServiceLocator.getWorkflowRepository().action(
+                            caseId, WorkflowActionRequest(action = "SENIOR_REJECT", reason = "$reason: $remarks")
+                        )) {
+                            is Resource.Success -> {
+                                startActivity(Intent(this@SeniorOfficerRejectCaseActivity, SeniorOfficerCaseRejectedActivity::class.java).apply {
+                                    putExtra("CASE_ID", caseId)
+                                })
+                                finish()
+                            }
+                            is Resource.Error -> Toast.makeText(this@SeniorOfficerRejectCaseActivity, result.message, Toast.LENGTH_LONG).show()
+                            Resource.Loading -> Unit
+                        }
                     }
                 }
                 .setNegativeButton("Cancel", null)

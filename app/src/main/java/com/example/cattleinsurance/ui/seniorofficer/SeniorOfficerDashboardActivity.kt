@@ -376,7 +376,14 @@ class SeniorOfficerDashboardActivity : AppCompatActivity(), OnMapReadyCallback {
                     binding.tvInProgress.text = inProgress.toString()
                     binding.tvCompleted.text = completed.toString()
                     binding.tvRegisteredFarmers.text = cases.map { it.farmerId }.distinct().size.toString()
-                    binding.tvApplicationRoles.text = cases.map { it.ownerRole }.distinct().size.toString()
+                    // This is the number of distinct live workflow roles
+                    // represented in the selected MPCS queue, not a static
+                    // product-wide role count.
+                    binding.tvApplicationRoles.text = (cases.map { it.ownerRole } + cases.flatMap { c -> c.tasks.map { it.assignedRole } })
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                        .size
+                        .toString()
                     binding.tvCaseActivitySubtitle.text = "Live workflow activity"
                     binding.tvCasesSubmitted.text = String.format("%02d", cases.size)
                     binding.tvSentReexam.text = String.format("%02d", cases.count { it.status == "REEXAMINATION_REQUESTED" })
@@ -470,6 +477,14 @@ class SeniorOfficerDashboardActivity : AppCompatActivity(), OnMapReadyCallback {
         val topSeverity = heatmapData.hotspots.maxByOrNull { it.caseCount }?.severity
             ?.lowercase()?.replaceFirstChar { it.titlecase() } ?: "No active"
         binding.tvHeatmapSeverityLabel.text = "$topSeverity severity"
+        val (severityBackground, severityText) = when (topSeverity.uppercase()) {
+            "LOW" -> R.drawable.bg_pill_green to R.color.successGreen
+            "MODERATE" -> R.drawable.bg_pill_orange to R.color.terracotta
+            "HIGH" -> R.drawable.bg_pill_red to R.color.terracotta
+            else -> R.drawable.bg_chip_inactive to R.color.grayText
+        }
+        binding.tvHeatmapSeverityLabel.setBackgroundResource(severityBackground)
+        binding.tvHeatmapSeverityLabel.setTextColor(getColor(severityText))
         binding.tvAffectedFarmersCount.text = heatmapData.highSeverityAffectedFarmers.toString()
         binding.tvRelatedCasesCount.text = heatmapData.highSeverityRelatedCases.toString()
         binding.tvAffectedAreasSummary.text = "${heatmapData.affectedAreasCount} affected area${if (heatmapData.affectedAreasCount == 1) "" else "s"}"

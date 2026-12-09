@@ -221,7 +221,6 @@ data class FarmerEnrollmentDraft(
                 !needsCattleDetailsReview && earTagNumber.isNotBlank() && breed.isNotBlank() &&
                 (isIdentityProofUploaded || isBankProofUploaded || isAnimalPhotoUploaded || photoTagCloseupCaptured) &&
                 isMuzzleCaptured &&
-                isBcsSaved &&
                 confirmedInsuredAmount != null &&
                 isFarmerConsentConfirmed
     }
@@ -230,7 +229,6 @@ data class FarmerEnrollmentDraft(
     fun isReviewCompleted(): Boolean =
         isFarmerConsentConfirmed &&
             isMuzzleCaptured &&
-            isBcsSaved &&
             confirmedInsuredAmount != null &&
             insuredAmountStatus == "CONFIRMED"
 
@@ -242,7 +240,6 @@ data class FarmerEnrollmentDraft(
         if (earTagNumber.isBlank() || breed.isBlank()) missing.add("Cattle Details & Ear Tag")
         if (!isIdentityProofUploaded && !isBankProofUploaded && !isAnimalPhotoUploaded && !photoTagCloseupCaptured) missing.add("Required Documents & Photos")
         if (!isMuzzleCaptured) missing.add("Muzzle Enrollment")
-        if (!isBcsSaved) missing.add("BCS Scan")
         if (confirmedInsuredAmount == null) missing.add("Insured Amount")
         if (!isFarmerConsentConfirmed) missing.add("Farmer Consent & Review")
         return missing
@@ -256,7 +253,6 @@ data class FarmerEnrollmentDraft(
             needsCattleDetailsReview || earTagNumber.isBlank() || breed.isBlank() -> CattleDetailsNewTaggingActivity::class.java
             !isIdentityProofUploaded && !isBankProofUploaded && !isAnimalPhotoUploaded && !photoTagCloseupCaptured -> RequiredDocumentsActivity::class.java
             !isMuzzleCaptured -> MuzzleEnrollmentActivity::class.java
-            !isBcsSaved -> BodyScoreScanActivity::class.java
             confirmedInsuredAmount == null -> InsuredAmountActivity::class.java
             else -> ReviewAndSubmitActivity::class.java
         }

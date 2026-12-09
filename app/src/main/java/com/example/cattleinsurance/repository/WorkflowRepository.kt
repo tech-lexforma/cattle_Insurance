@@ -103,7 +103,7 @@ class WorkflowRepository {
         val documents = c.getAsJsonArray("workflow_documents")?.mapNotNull { raw ->
             val document = raw.asJsonObject
             document.nullableString("id")?.let {
-                WorkflowDocumentDto(it, document.nullableString("url"), document.nullableString("content_type"))
+                WorkflowDocumentDto(it, document.nullableString("url"), document.nullableString("content_type"), document.nullableString("storage_path"))
             }
         } ?: emptyList()
         return WorkflowCaseDto(

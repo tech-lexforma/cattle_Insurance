@@ -10,7 +10,6 @@ import android.view.View
 import android.widget.TextView
 import com.example.cattleinsurance.R
 import com.example.cattleinsurance.ui.extendedagent.BankAccountVerificationActivity
-import com.example.cattleinsurance.ui.extendedagent.BodyScoreScanActivity
 import com.example.cattleinsurance.ui.extendedagent.CattleDetailsNewTaggingActivity
 import com.example.cattleinsurance.ui.extendedagent.CattleDetailsReentryTaggingActivity
 import com.example.cattleinsurance.ui.extendedagent.FarmerEnrollmentDraft
@@ -18,6 +17,7 @@ import com.example.cattleinsurance.ui.extendedagent.FarmerKycActivity
 import com.example.cattleinsurance.ui.extendedagent.InsuredAmountActivity
 import com.example.cattleinsurance.ui.extendedagent.MuzzleEnrollmentActivity
 import com.example.cattleinsurance.ui.extendedagent.RequiredDocumentsActivity
+import com.example.cattleinsurance.ui.extendedagent.ReviewAndSubmitActivity
 import com.example.cattleinsurance.ui.extendedagent.TaggingTypeActivity
 import com.google.gson.Gson
 
@@ -32,7 +32,7 @@ object StepperUtils {
         tvStepperBadge?.text = badgeText
         // Aadhaar is part of Farmer KYC in the field-facing progress display.
         // The final Review and Submit are deliberately separate mandatory milestones.
-        tvStepCountText?.text = "Step $activeStep of 10"
+        tvStepCountText?.text = "Step $activeStep of 8"
 
         val circles = listOf(
             stepperView.findViewById<TextView>(R.id.tvStep1Circle),
@@ -68,7 +68,7 @@ object StepperUtils {
 
         // Keep the compact horizontal control usable on small phones, while making the
         // three formerly hidden mandatory field checks explicit.
-        val visibleLabels = listOf("KYC", "Bank", "Tagging", "Cattle", "Docs", "Muzzle", "BCS", "Amount")
+        val visibleLabels = listOf("KYC", "Bank", "Tagging", "Cattle", "Docs", "Muzzle", "Amount", "Review")
         labels.forEachIndexed { index, label -> label?.text = visibleLabels[index] }
 
         for (i in 0 until 8) {
@@ -138,8 +138,8 @@ object StepperUtils {
             if (draft.taggingType == "REENTRY_TAGGING") CattleDetailsReentryTaggingActivity::class.java else CattleDetailsNewTaggingActivity::class.java,
             RequiredDocumentsActivity::class.java,
             MuzzleEnrollmentActivity::class.java,
-            BodyScoreScanActivity::class.java,
-            InsuredAmountActivity::class.java
+            InsuredAmountActivity::class.java,
+            ReviewAndSubmitActivity::class.java
         )
 
         destinations.forEachIndexed { index, destination ->

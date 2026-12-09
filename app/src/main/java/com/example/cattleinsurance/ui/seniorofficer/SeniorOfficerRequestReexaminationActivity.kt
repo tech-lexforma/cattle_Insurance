@@ -3,7 +3,6 @@ package com.example.cattleinsurance.ui.seniorofficer
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -39,16 +38,12 @@ class SeniorOfficerRequestReexaminationActivity : AppCompatActivity() {
 
         setupSpinners()
         setupClickListeners()
+        loadLiveCase()
     }
 
     private fun setupSpinners() {
-        val vets = listOf("Dr. Anitha", "Dr. Suresh P.", "Dr. Kumar V.")
-        val vetAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, vets)
-        vetAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        binding.spAssignVet.adapter = vetAdapter
-
         val reasons = listOf("Clarification on examination findings", "Missing supporting photos", "Date inconsistency")
-        val reasonAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, reasons)
+        val reasonAdapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_item, reasons)
         reasonAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         binding.spReexamReason.adapter = reasonAdapter
     }
@@ -73,7 +68,6 @@ class SeniorOfficerRequestReexaminationActivity : AppCompatActivity() {
         }
 
         binding.btnSendReexamRequest.setOnClickListener {
-            val vetName = binding.spAssignVet.selectedItem?.toString() ?: "Dr. Anitha"
             val reason = binding.spReexamReason.selectedItem?.toString() ?: "Clarification"
             val instructions = binding.etInstructions.text.toString().trim()
             val dueDate = binding.etReportDueDate.text.toString().trim()
@@ -83,25 +77,50 @@ class SeniorOfficerRequestReexaminationActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            ServiceLocator.getCaseRepository(this).finalDecisionBySeniorOfficer(
-                caseId = caseId,
-                action = "REEXAMINATION",
-                reason = "$reason: $instructions"
-            )
-
             lifecycleScope.launch {
-                try {
-                    ServiceLocator.getWorkflowRepository().action(
-                        caseId,
-                        WorkflowActionRequest(action = "REQUEST_REEXAMINATION", reason = "$reason: $instructions", note = "Requested vet: $vetName; due: $dueDate")
-                    )
-                } catch (_: Exception) {}
+                binding.btnSendReexamRequest.isEnabled = false
+                val result = ServiceLocator.getWorkflowRepository().action(
+                    caseId,
+                    WorkflowActionRequest(action = "REQUEST_REEXAMINATION", reason = "$reason: $instructions", note = "Due: $dueDate")
+                )
+                binding.btnSendReexamRequest.isEnabled = true
+                when (result) {
+                    is Resource.Success -> {
+                        startActivity(Intent(this@SeniorOfficerRequestReexaminationActivity, SeniorOfficerReexaminationRequestedActivity::class.java).apply {
+                            putExtra("CASE_ID", caseId)
+                        })
+                        finish()
+                    }
+                    is Resource.Error -> Toast.makeText(this@SeniorOfficerRequestReexaminationActivity, result.message, Toast.LENGTH_LONG).show()
+                    Resource.Loading -> Unit
+                }
+            }
+        }
+    }
 
-                startActivity(Intent(this@SeniorOfficerRequestReexaminationActivity, SeniorOfficerReexaminationRequestedActivity::class.java).apply {
-                    putExtra("CASE_ID", caseId)
-                })
+    private fun loadLiveCase() = lifecycleScope.launch {
+        binding.tvCaseTitle.text = "Loading case…"
+        binding.tvCaseSub.text = "Retrieving live workflow details"
+        binding.tvCampName.text = "Loading…"
+        binding.tvSocietyName.text = "Loading…"
+        when (val result = ServiceLocator.getWorkflowRepository().case(caseId)) {
+            is Resource.Success -> {
+                val case = result.data
+                if (!case.caseType.equals("CLAIM", true) || !case.status.equals("CAMP_REVIEW_APPROVED", true)) {
+                    Toast.makeText(this@SeniorOfficerRequestReexaminationActivity, "This claim is not awaiting a Senior Officer decision.", Toast.LENGTH_LONG).show()
+                    finish()
+                    return@launch
+                }
+                binding.tvCaseTitle.text = "${case.caseNumber} · ${case.farmerName ?: "Farmer"}"
+                binding.tvCaseSub.text = "Postmortem claim • Ear tag ${case.animalTagNumber ?: "Not recorded"}"
+                binding.tvCampName.text = case.farmerVillageName ?: "Not recorded"
+                binding.tvSocietyName.text = case.farmerMpcsName ?: "Not recorded"
+            }
+            is Resource.Error -> {
+                Toast.makeText(this@SeniorOfficerRequestReexaminationActivity, result.message, Toast.LENGTH_LONG).show()
                 finish()
             }
+            Resource.Loading -> Unit
         }
     }
 }

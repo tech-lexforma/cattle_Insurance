@@ -179,6 +179,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnPeopleAll" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="42dp" android:text="All" android:textAllCaps="false" />
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnPeopleFarmers" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="42dp" android:text="Farmers" android:textAllCaps="false" />
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnPeopleVets" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="42dp" android:text="Vets" android:textAllCaps="false" />
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnPeopleEa" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="42dp" android:text="Extension Agents" android:textAllCaps="false" />

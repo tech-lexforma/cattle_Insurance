@@ -1,6 +1,7 @@
 package com.example.cattleinsurance.network
 
 import com.example.cattleinsurance.model.AnimalDetailResponse
+import com.example.cattleinsurance.model.AnimalReferenceUpdateRequest
 import com.example.cattleinsurance.model.AssignerWorkDetailResponse
 import com.example.cattleinsurance.model.AssignerWorkResponse
 import com.example.cattleinsurance.model.CancelRequestPayload
@@ -286,6 +287,13 @@ interface ApiInterface {
     suspend fun getAnimalDetails(
         @Header("X-Farmer-Code") farmerCode: String,
         @Query("animal_id") animalId: String
+    ): Response<AnimalDetailResponse>
+
+    @PATCH("connect-vet")
+    suspend fun updateAnimalReferenceDetails(
+        @Header("X-Farmer-Code") farmerCode: String,
+        @Query("animal_id") animalId: String,
+        @Body request: AnimalReferenceUpdateRequest
     ): Response<AnimalDetailResponse>
 
     @GET("farmer-requests/{requestId}")

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -48,6 +50,14 @@ class ClaimsActivity : AppCompatActivity() {
     private val allClaimsList = mutableListOf<ClaimModel>()
     private lateinit var adapter: ClaimsAdapter
     private var activeFilterStatus: ClaimStatus? = null
+    private val refreshHandler = Handler(Looper.getMainLooper())
+    private val refreshIntervalMs = 30_000L
+    private val refreshRunnable = object : Runnable {
+        override fun run() {
+            fetchFarmerClaims()
+            refreshHandler.postDelayed(this, refreshIntervalMs)
+        }
+    }
 
 
     override fun attachBaseContext(newBase: Context) {
@@ -71,6 +81,17 @@ class ClaimsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         fetchFarmerClaims()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        refreshHandler.removeCallbacks(refreshRunnable)
+        refreshHandler.postDelayed(refreshRunnable, refreshIntervalMs)
+    }
+
+    override fun onStop() {
+        refreshHandler.removeCallbacks(refreshRunnable)
+        super.onStop()
     }
 
     private fun initializeViews() {
@@ -146,7 +167,9 @@ class ClaimsActivity : AppCompatActivity() {
                         it.statusLabel.contains("submitted", ignoreCase = true)
             }
             val rejectedCount = allClaimsList.count { it.status == ClaimStatus.REJECTED || it.statusLabel.contains("reject", ignoreCase = true) }
-            val approvedCount = allClaimsList.count { it.status == ClaimStatus.APPROVED || it.statusLabel.contains("approved", ignoreCase = true) }
+            // Only the Senior Officer's final CLAIM_APPROVED decision belongs
+            // in the approved bucket. Camp/Vet edit permissions remain review.
+            val approvedCount = allClaimsList.count { it.status == ClaimStatus.APPROVED }
             val paidCount = allClaimsList.count { it.status == ClaimStatus.PAID || it.statusLabel.contains("paid", ignoreCase = true) }
 
             tvReviewCount.text = reviewCount.toString()
@@ -212,7 +235,7 @@ class ClaimsActivity : AppCompatActivity() {
                     it.status == ClaimStatus.REJECTED || it.statusLabel.contains("reject", ignoreCase = true)
                 }
                 ClaimStatus.APPROVED -> activeClaims.filter {
-                    it.status == ClaimStatus.APPROVED || it.statusLabel.contains("approved", ignoreCase = true)
+                    it.status == ClaimStatus.APPROVED
                 }
                 ClaimStatus.PAID -> activeClaims.filter {
                     it.status == ClaimStatus.PAID || it.statusLabel.contains("paid", ignoreCase = true)
@@ -241,20 +264,26 @@ class ClaimsActivity : AppCompatActivity() {
 
 private fun WorkflowCaseDto.toClaimModel(): ClaimModel {
     val mapped = when {
-        status.contains("PAID") -> ClaimStatus.PAID
-        status.contains("REJECTED") -> ClaimStatus.REJECTED
-        status.contains("APPROVED") -> ClaimStatus.APPROVED
+        status == "CLAIM_PAID" -> ClaimStatus.PAID
+        status == "CLAIM_REJECTED" -> ClaimStatus.REJECTED
+        status == "CLAIM_APPROVED" -> ClaimStatus.APPROVED
         else -> ClaimStatus.REVIEW
+    }
+    val customerStatus = when (mapped) {
+        ClaimStatus.PAID -> "Paid"
+        ClaimStatus.REJECTED -> "Rejected"
+        ClaimStatus.APPROVED -> "Approved"
+        else -> "In review"
     }
     return ClaimModel(
         claimId = id,
-        farmerName = "Farmer ${farmerId.take(8)}",
+        farmerName = farmerName ?: farmerCode ?: "Not recorded",
         amount = "Amount pending decision",
         status = mapped,
-        statusLabel = status.replace('_', ' '),
+        statusLabel = customerStatus,
         dateSubmitted = DateTimeUtils.formatToIst(createdAt),
-        animalId = animalId,
+        animalId = animalTagNumber ?: animalId,
         description = notes.orEmpty(),
-        timelineSteps = listOf(TimelineStepModel(status.replace('_', ' '), DateTimeUtils.formatToIst(createdAt)))
+        timelineSteps = listOf(TimelineStepModel(customerStatus, DateTimeUtils.formatToIst(createdAt)))
     )
 }

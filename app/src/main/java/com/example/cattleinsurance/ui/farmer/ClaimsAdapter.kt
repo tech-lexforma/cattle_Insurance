@@ -51,7 +51,7 @@ class ClaimsAdapter(
         val labelLower = claim.statusLabel.lowercase()
         val isRejected = claim.status == ClaimStatus.REJECTED || labelLower.contains("reject")
         val isPaid = claim.status == ClaimStatus.PAID || labelLower.contains("paid")
-        val isApproved = claim.status == ClaimStatus.APPROVED || labelLower.contains("approved")
+        val isApproved = claim.status == ClaimStatus.APPROVED
 
         when {
             isRejected -> {
@@ -84,6 +84,7 @@ class ClaimsAdapter(
                 putExtra("ANIMAL_ID", claim.animalId)
                 putExtra("DESCRIPTION", claim.description)
                 putExtra("TIMELINE_JSON", Gson().toJson(claim.timelineSteps))
+                putExtra("IS_LIVE_WORKFLOW", true)
             }
             context.startActivity(intent)
         }

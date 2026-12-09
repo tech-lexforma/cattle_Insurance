@@ -402,7 +402,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Application roles"
+                    android:text="Workflow roles"
                             android:textColor="@color/grayText"
                             android:textSize="12sp" />
 
@@ -839,7 +839,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Related cases"
+                            android:text="Related workflows"
                             android:textColor="@color/grayText"
                             android:textSize="13sp" />
 

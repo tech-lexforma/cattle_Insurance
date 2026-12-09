@@ -2,23 +2,26 @@ package com.example.cattleinsurance.ui.seniorofficer
 
 import android.content.Context
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.cattleinsurance.databinding.ActivitySeniorOfficerReportsDocumentsBinding
-import com.example.cattleinsurance.model.UiState
+import androidx.lifecycle.lifecycleScope
+import com.example.cattleinsurance.di.ServiceLocator
+import com.example.cattleinsurance.model.Resource
 import com.example.cattleinsurance.ui.seniorofficer.adapter.CaseDocumentsAdapter
 import com.example.cattleinsurance.utils.BottomTab
 import com.example.cattleinsurance.utils.LocaleHelper
 import com.example.cattleinsurance.utils.NavigationUtils
-import com.example.cattleinsurance.viewmodel.SeniorOfficerViewModel
+import kotlinx.coroutines.launch
 
 class SeniorOfficerReportsDocumentsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySeniorOfficerReportsDocumentsBinding
-    private val viewModel: SeniorOfficerViewModel by viewModels()
     private lateinit var adapter: CaseDocumentsAdapter
     private var caseId: String = "CASE-24521"
 
@@ -39,19 +42,17 @@ class SeniorOfficerReportsDocumentsActivity : AppCompatActivity() {
 
         setupRecyclerView()
         setupClickListeners()
-        observeViewModel()
-
-        viewModel.loadCaseDocuments(caseId)
-        viewModel.loadCaseReview(caseId)
+        loadLiveDocuments()
     }
 
     private fun setupRecyclerView() {
-        adapter = CaseDocumentsAdapter { docItem ->
-            val intent = android.content.Intent(this, com.example.cattleinsurance.ui.PdfViewerActivity::class.java).apply {
-                putExtra("PDF_TITLE", docItem.title)
-                putExtra("PDF_FILE_NAME", "${docItem.id}_document.pdf")
+        adapter = CaseDocumentsAdapter { doc ->
+            val signedUrl = doc.url
+            if (signedUrl.isNullOrBlank()) {
+                Toast.makeText(this, "This document is no longer available. Refresh and try again.", Toast.LENGTH_LONG).show()
+            } else {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(signedUrl)))
             }
-            startActivity(intent)
         }
         binding.rvCaseDocuments.layoutManager = LinearLayoutManager(this)
         binding.rvCaseDocuments.adapter = adapter
@@ -62,30 +63,33 @@ class SeniorOfficerReportsDocumentsActivity : AppCompatActivity() {
         binding.btnBackToCaseReview.setOnClickListener { finish() }
     }
 
-    private fun observeViewModel() {
-        viewModel.caseDocumentsState.observe(this) { state ->
-            when (state) {
-                is UiState.Success -> {
-                    adapter.updateData(state.data)
+    private fun loadLiveDocuments() = lifecycleScope.launch {
+        binding.tvCaseTitle.text = "Loading case…"
+        binding.tvVetName.text = "Loading…"
+        binding.tvExamDate.text = "Loading…"
+        binding.tvAnimalTag.text = "Loading…"
+        when (val result = ServiceLocator.getWorkflowRepository().case(caseId)) {
+            is Resource.Success -> {
+                val case = result.data
+                binding.tvCaseTitle.text = case.caseNumber.ifBlank { case.id }
+                binding.tvVetName.text = case.assignedVetName ?: "Not recorded"
+                binding.tvExamDate.text = case.createdAt
+                binding.tvAnimalTag.text = case.animalTagNumber ?: "Not recorded"
+                binding.tvFindings.text = case.notes?.takeIf { it.isNotBlank() } ?: "No written findings were submitted."
+                binding.tvRecommendation.text = when (case.status) {
+                    "CAMP_REVIEW_APPROVED" -> "Camp review completed; ready for Senior Officer decision."
+                    "CLAIM_APPROVED" -> "Claim approved."
+                    "CLAIM_REJECTED" -> "Claim declined."
+                    else -> "Workflow status: ${case.status.replace('_', ' ')}"
                 }
-                is UiState.Error -> {
-                    Toast.makeText(this, state.message, Toast.LENGTH_SHORT).show()
-                }
-                else -> {}
+                binding.tvExamVerifiedBadge.text = if (case.documents.isEmpty()) "No documents" else "${case.documents.size} uploaded"
+                adapter.updateData(case.documents)
             }
-        }
-
-        viewModel.caseReviewState.observe(this) { state ->
-            when (state) {
-                is UiState.Success -> {
-                    val review = state.data
-                    binding.tvCaseTitle.text = review.caseId
-                    binding.tvVetName.text = review.examDoctorName
-                    binding.tvExamDate.text = review.examDate
-                    binding.tvAnimalTag.text = review.cattleTag
-                }
-                else -> {}
+            is Resource.Error -> {
+                Toast.makeText(this@SeniorOfficerReportsDocumentsActivity, result.message, Toast.LENGTH_LONG).show()
+                finish()
             }
+            Resource.Loading -> Unit
         }
     }
 }

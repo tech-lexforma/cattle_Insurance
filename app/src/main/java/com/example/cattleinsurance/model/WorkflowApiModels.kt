@@ -12,8 +12,21 @@ data class WorkflowCreateRequest(
     @SerializedName("animal_id") val animalId: String,
     @SerializedName("policy_number") val policyNumber: String? = null,
     @SerializedName("request_purpose") val requestPurpose: String? = null,
+    @SerializedName("new_animal") val newAnimal: NewAnimalDraft? = null,
     val priority: String = "normal",
     val notes: String? = null
+)
+
+/** Initial Farmer-entered data for cattle that has not yet received an ear tag.
+ * The server creates a provisional animal record; field enrollment replaces its
+ * tag and completes the authoritative insurance record. */
+data class NewAnimalDraft(
+    val name: String? = null,
+    val species: String = "Cattle",
+    val breed: String = "To be assessed",
+    val age: String = "To be assessed",
+    val gender: String? = null,
+    @SerializedName("color_markings") val colorMarkings: String = "To be assessed during enrollment"
 )
 
 data class WorkflowActionRequest(
@@ -105,7 +118,8 @@ data class WorkflowPolicyDto(
 data class WorkflowDocumentDto(
     val id: String,
     val url: String?,
-    val contentType: String?
+    val contentType: String?,
+    val storagePath: String? = null
 )
 
 data class WorkflowTaskDto(

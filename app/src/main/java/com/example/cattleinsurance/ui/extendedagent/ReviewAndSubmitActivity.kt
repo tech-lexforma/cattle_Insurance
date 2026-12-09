@@ -139,7 +139,7 @@ class ReviewAndSubmitActivity : AppCompatActivity() {
 
     private fun setupStepperUi() {
         val stepperView = findViewById<View>(R.id.layoutStepper) ?: return
-        com.example.cattleinsurance.utils.StepperUtils.configureStepper(stepperView, 9, "Review & consent")
+        com.example.cattleinsurance.utils.StepperUtils.configureStepper(stepperView, 8, "Review & consent")
     }
 
     private fun populateData() {
@@ -173,17 +173,7 @@ class ReviewAndSubmitActivity : AppCompatActivity() {
             tvMuzzleVerifiedBadge.setTextColor(Color.parseColor("#C85A32"))
         }
 
-        val bcsScore = draft.bodyScore ?: 3.5
-        tvReviewBcsScore.text = "Body Condition Score: $bcsScore / 5.0"
-        if (draft.isBcsSaved || draft.bodyScore != null) {
-            tvBcsScannedBadge.text = "Scanned"
-            tvBcsScannedBadge.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#E8F5E9"))
-            tvBcsScannedBadge.setTextColor(Color.parseColor("#16A34A"))
-        } else {
-            tvBcsScannedBadge.text = "Pending"
-            tvBcsScannedBadge.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#FFF7ED"))
-            tvBcsScannedBadge.setTextColor(Color.parseColor("#C85A32"))
-        }
+        findViewById<View>(R.id.tvReviewBcsScore).parent?.let { (it as? View)?.visibility = View.GONE }
         tvReviewBankSub.text = "Account ending ${draft.accountLast4} • IFSC ${draft.ifscCode}"
 
         tvReviewAnimalBreed.text = "${draft.breed} • ${draft.sex} • ${draft.ageYears} years"
@@ -228,14 +218,14 @@ class ReviewAndSubmitActivity : AppCompatActivity() {
 
         cbFarmerConsent.setOnCheckedChangeListener { _, isChecked ->
             draft.isFarmerConsentConfirmed = isChecked
-            val prerequisitesComplete = draft.isMuzzleCaptured && draft.isBcsSaved && draft.confirmedInsuredAmount != null && draft.insuredAmountStatus == "CONFIRMED"
+            val prerequisitesComplete = draft.isMuzzleCaptured && draft.confirmedInsuredAmount != null && draft.insuredAmountStatus == "CONFIRMED"
             btnSubmitApplication.isEnabled = isChecked && prerequisitesComplete
             btnSubmitApplication.alpha = if (isChecked && prerequisitesComplete) 1.0f else 0.5f
         }
 
         btnSubmitApplication.setOnClickListener {
-            if (!draft.isMuzzleCaptured || !draft.isBcsSaved || draft.confirmedInsuredAmount == null || draft.insuredAmountStatus != "CONFIRMED") {
-                Toast.makeText(this, "Complete Muzzle Enrollment, BCS Scan, and Insured Amount before review.", Toast.LENGTH_LONG).show()
+            if (!draft.isMuzzleCaptured || draft.confirmedInsuredAmount == null || draft.insuredAmountStatus != "CONFIRMED") {
+                Toast.makeText(this, "Complete Muzzle Enrollment and Insured Amount before review.", Toast.LENGTH_LONG).show()
                 startActivity(Intent(this, draft.getFirstIncompleteStepClass()).apply { putExtra("TASK_ID", draft.taskId) })
                 return@setOnClickListener
             }

@@ -96,7 +96,14 @@ class ClaimDetailsActivity : AppCompatActivity() {
         var statusLabel = intent.getStringExtra("STATUS_LABEL") ?: getString(R.string.approved)
         val timelineJson = intent.getStringExtra("TIMELINE_JSON")
 
-        val repoCase = com.example.cattleinsurance.di.ServiceLocator.getCaseRepository().getCaseById(claimId)
+        // Claims supplied by the workflow queue already contain the
+        // authoritative farmer and cattle data. Never overwrite them with an
+        // old local/demo repository record.
+        val repoCase = if (intent.getBooleanExtra("IS_LIVE_WORKFLOW", false)) {
+            null
+        } else {
+            com.example.cattleinsurance.di.ServiceLocator.getCaseRepository().getCaseById(claimId)
+        }
         if (repoCase != null) {
             farmerName = repoCase.farmerName
             animalId = repoCase.cattleTag
@@ -117,7 +124,16 @@ class ClaimDetailsActivity : AppCompatActivity() {
         claimStatus = try {
             ClaimStatus.valueOf(statusStr)
         } catch (e: Exception) {
-            ClaimStatus.APPROVED
+            ClaimStatus.REVIEW
+        }
+
+        // Only final Senior Officer approval is an approved claim. Technical
+        // edit permissions remain in review for the farmer.
+        statusLabel = when (claimStatus) {
+            ClaimStatus.PAID -> "Paid"
+            ClaimStatus.REJECTED -> "Rejected"
+            ClaimStatus.APPROVED -> "Approved"
+            else -> "In review"
         }
 
         tvDetailClaimId.text = claimId

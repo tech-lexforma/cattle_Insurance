@@ -237,7 +237,7 @@ class ExtendedAgentTaskDetailActivity : AppCompatActivity() {
         val tvStepCattleDetailsStatus = findViewById<TextView>(R.id.tvStepCattleDetailsStatus)
         val tvStepDocsStatus = findViewById<TextView>(R.id.tvStepDocsStatus)
         val tvStepMuzzleStatus = findViewById<TextView>(R.id.tvStepMuzzleStatus)
-        val tvStepBcsStatus = findViewById<TextView>(R.id.tvStepBcsStatus)
+        findViewById<View>(R.id.stepBcsRow)?.visibility = View.GONE
         val tvStepInsuredAmountStatus = findViewById<TextView>(R.id.tvStepInsuredAmountStatus)
         val tvStepReviewStatus = findViewById<TextView>(R.id.tvStepReviewStatus)
 
@@ -261,14 +261,6 @@ class ExtendedAgentTaskDetailActivity : AppCompatActivity() {
         } else {
             tvStepMuzzleStatus?.text = "Not Started"
             tvStepMuzzleStatus?.setTextColor(Color.parseColor("#C85A32"))
-        }
-
-        if (draft.isBcsSaved) {
-            tvStepBcsStatus?.text = "Completed ✓ (Score: ${draft.bodyScore ?: 3.5})"
-            tvStepBcsStatus?.setTextColor(Color.parseColor("#16A34A"))
-        } else {
-            tvStepBcsStatus?.text = "Not Started"
-            tvStepBcsStatus?.setTextColor(Color.parseColor("#C85A32"))
         }
 
         if (draft.confirmedInsuredAmount != null) {

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -66,6 +68,14 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var tvSettledAmount: TextView
 
     private val homeViewModel: HomeViewModel by viewModels()
+    private val refreshHandler = Handler(Looper.getMainLooper())
+    private val refreshIntervalMs = 30_000L
+    private val refreshRunnable = object : Runnable {
+        override fun run() {
+            fetchDashboardData()
+            refreshHandler.postDelayed(this, refreshIntervalMs)
+        }
+    }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLanguageContext(newBase))
@@ -110,6 +120,20 @@ class HomeActivity : AppCompatActivity() {
         super.onResume()
         loadProfilePicture()
         refreshProfilePicture()
+        // Request and claim states can change in another role's session. Always
+        // reload the canonical dashboard when the Farmer returns here.
+        fetchDashboardData()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        refreshHandler.removeCallbacks(refreshRunnable)
+        refreshHandler.postDelayed(refreshRunnable, refreshIntervalMs)
+    }
+
+    override fun onStop() {
+        refreshHandler.removeCallbacks(refreshRunnable)
+        super.onStop()
     }
 
     /** Reload the signed profile URL after login, upload, or returning to this screen. */
@@ -211,23 +235,15 @@ class HomeActivity : AppCompatActivity() {
             summary.insuredAnimals?.let {
                 tvInsuredAnimalsCount.text = "$it insured"
             }
-            summary.openRequests?.let {
+            (summary.totalRequests ?: summary.openRequests)?.let {
                 tvOpenRequestsCount.text = it.toString()
             }
-            val activeClaimsCount = summary.activeClaims ?: 0
             val settledClaimsCount = summary.settledClaims ?: 0
 
-            val titleView = findViewById<TextView>(R.id.tvSettledClaimsTitle)
-            if (settledClaimsCount > 0) {
-                titleView?.text = getString(R.string.settledClaims)
-                tvSettledClaimsCount.text = settledClaimsCount.toString()
-            } else if (activeClaimsCount > 0) {
-                titleView?.text = "Active Claims"
-                tvSettledClaimsCount.text = activeClaimsCount.toString()
-            } else {
-                titleView?.text = getString(R.string.settledClaims)
-                tvSettledClaimsCount.text = "0"
-            }
+            // Keep settlement totals truthful. Active claims are shown in the
+            // claim-status timeline below rather than masquerading as settled.
+            findViewById<TextView>(R.id.tvSettledClaimsTitle)?.text = getString(R.string.settledClaims)
+            tvSettledClaimsCount.text = settledClaimsCount.toString()
 
             val amount = summary.getFormattedSettledAmount()
             val formattedAmount = String.format(Locale.getDefault(), "%,d", amount.toLong())

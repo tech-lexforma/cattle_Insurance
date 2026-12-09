@@ -259,8 +259,8 @@ class MuzzleEnrollmentActivity : AppCompatActivity() {
                     WorkflowActionRequest(action = "COMPLETE_TASK", taskType = "MUZZLE_ENROLLMENT", result = com.google.gson.JsonObject().apply { addProperty("muzzle_id", generatedMuzzleId) })
                 )) {
                     is Resource.Success -> {
-                        Toast.makeText(this@MuzzleEnrollmentActivity, "Muzzle verification saved. Opening BCS scan…", Toast.LENGTH_LONG).show()
-                        startActivity(Intent(this@MuzzleEnrollmentActivity, BodyScoreScanActivity::class.java).apply {
+                        Toast.makeText(this@MuzzleEnrollmentActivity, "Muzzle verification saved. Opening insured amount…", Toast.LENGTH_LONG).show()
+                        startActivity(Intent(this@MuzzleEnrollmentActivity, InsuredAmountActivity::class.java).apply {
                             putExtra("TASK_ID", targetTaskId)
                             putExtra("ENROLLMENT_DATA", enrollmentData)
                         })
@@ -285,7 +285,7 @@ class MuzzleEnrollmentActivity : AppCompatActivity() {
                 processMuzzleEnrollmentBackend()
             } else {
                 val targetTaskId = intent.getStringExtra("TASK_ID") ?: enrollmentData.taskId
-                val intent = Intent(this, BodyScoreScanActivity::class.java).apply {
+                val intent = Intent(this, InsuredAmountActivity::class.java).apply {
                     putExtra("TASK_ID", targetTaskId)
                     putExtra("ENROLLMENT_DATA", enrollmentData)
                 }
