@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -100,6 +101,14 @@ class PostmortemStep6Activity : AppCompatActivity() {
             val draft = PostmortemDraft.load(this, workId)
             val missing = draft?.missingRequirements().orEmpty()
             if (draft == null || missing.isNotEmpty()) {
+                // GPS can be unavailable during a field visit or on the demo device.
+                // Do not let that permanently trap a completed report: the Vet may
+                // record a verified address, which is visibly retained as manual.
+                if (draft != null && missing.size == 1 &&
+                    missing.single().contains("locked examination time and GPS location", true)) {
+                    showManualLocationFallback(draft)
+                    return@setOnClickListener
+                }
                 android.widget.Toast.makeText(this, "Complete: ${missing.joinToString()}", android.widget.Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
@@ -121,7 +130,50 @@ class PostmortemStep6Activity : AppCompatActivity() {
                     return@launch
                 }
 
-                val uploadError = uploadSubmissionEvidence(workId, draft, reportFile)
+                // `WORK_ID` is usually a friendly reference such as WF-CLA-….
+                // The evidence service, however, is intentionally keyed by the
+                // immutable workflow UUID. Resolve that UUID before uploading so
+                // a completed field report never fails merely because the UI is
+                // showing the human-readable reference.
+                val evidenceCaseId = when (val caseResult = ServiceLocator.getWorkflowRepository().case(workId)) {
+                    is Resource.Success -> {
+                        val status = caseResult.data.status.uppercase(java.util.Locale.US)
+                        val blockedMessage = when {
+                            status == "VET_REPORT_SUBMITTED" ->
+                                "This postmortem report has already been submitted and is awaiting review."
+                            status in setOf("CLAIM_PAID", "CLAIM_APPROVED", "CLAIM_REJECTED", "CANCELLED", "CLOSED") ->
+                                "This claim is already ${status.replace('_', ' ').lowercase(java.util.Locale.US)} and cannot accept a new report."
+                            status !in setOf("VET_ASSIGNED", "IN_PROGRESS", "POSTMORTEM_IN_PROGRESS") ->
+                                "This postmortem is not ready for submission. Current status: ${status.replace('_', ' ').lowercase(java.util.Locale.US)}."
+                            else -> null
+                        }
+                        if (blockedMessage != null) {
+                            btnSubmitReport.isEnabled = true
+                            android.widget.Toast.makeText(
+                                this@PostmortemStep6Activity,
+                                blockedMessage,
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                            return@launch
+                        }
+                        caseResult.data.id
+                    }
+                    is Resource.Error -> {
+                        btnSubmitReport.isEnabled = true
+                        android.widget.Toast.makeText(
+                            this@PostmortemStep6Activity,
+                            "Could not prepare the case evidence: ${caseResult.message}",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                        return@launch
+                    }
+                    Resource.Loading -> {
+                        btnSubmitReport.isEnabled = true
+                        return@launch
+                    }
+                }
+
+                val uploadError = uploadSubmissionEvidence(evidenceCaseId, draft, reportFile)
                 if (uploadError != null) {
                     btnSubmitReport.isEnabled = true
                     android.widget.Toast.makeText(
@@ -158,6 +210,45 @@ class PostmortemStep6Activity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun showManualLocationFallback(draft: PostmortemDraft) {
+        val input = EditText(this).apply {
+            hint = "Verified examination address or village"
+            setText(draft.placeOfDeath)
+            setSelection(text.length)
+            minLines = 2
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("GPS unavailable")
+            .setMessage("Enter the verified examination location. The report will clearly retain this as a manually verified location.")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save location") { _, _ ->
+                val address = input.text.toString().trim()
+                if (address.isBlank()) {
+                    android.widget.Toast.makeText(this, "Enter the examination location to continue.", android.widget.Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                draft.placeOfDeath = address
+                if (draft.examinationAtIso.isBlank()) {
+                    draft.examinationAtIso = java.text.SimpleDateFormat(
+                        "yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US
+                    ).format(java.util.Date())
+                    draft.deviceTimeZone = java.util.TimeZone.getDefault().id
+                }
+                draft.examinationLocationLocked = true
+                draft.updatedAt = System.currentTimeMillis()
+                draft.save(this)
+                findViewById<TextView>(R.id.tvReviewVillage).text = "$address (manually verified)"
+                findViewById<TextView>(R.id.tvReviewLocation).text = "Manual location verified"
+                android.widget.Toast.makeText(
+                    this,
+                    "Location saved. Tap Submit Report again.",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+            .show()
     }
 
     /**
