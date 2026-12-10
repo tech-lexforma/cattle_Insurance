@@ -116,7 +116,11 @@ class ExtendedAgentDashboardActivity : AppCompatActivity() {
     private var activeUpcomingTaskId: String = ""
     private var activeTodayTitle: String = ""
     private var activeTodayFarmer: String = ""
+    private var activeTodayFarmerCode: String = ""
+    private var activeTodayFarmerPhone: String = ""
     private var activeTodayAnimal: String = ""
+    private var activeTodayLocation: String = ""
+    private var activeTodaySchedule: String = ""
     private var activeTodayCaseType: String = "ENROLLMENT"
 
     override fun onResume() {
@@ -147,11 +151,13 @@ class ExtendedAgentDashboardActivity : AppCompatActivity() {
         lifecycleScope.launch {
             when (val result = ServiceLocator.getWorkflowRepository().mappedQueue("mine")) {
                 is Resource.Success -> {
-                    // Extension Agents work on enrollments and insurance renewals.
-                    // Keep unrelated legacy service cases out of the worker queue.
+                    // New-cattle registrations are SERVICE_REQUEST while they wait
+                    // for assignment; once assigned to an Extension Agent they are
+                    // valid enrollment work and must be visible here.
                     val cases = result.data.filter {
-                        (it.caseType == "ENROLLMENT" || (it.requestPurpose ?: it.notes).orEmpty().contains("renewal", ignoreCase = true)) &&
-                            (it.ownerRole == "EXTENSION_AGENT" || it.tasks.any { task -> task.assignedRole == "EXTENSION_AGENT" })
+                        (it.ownerRole == "EXTENSION_AGENT" ||
+                            it.tasks.any { task -> task.assignedRole == "EXTENSION_AGENT" }) &&
+                            it.caseType != "CLAIM"
                     }
                     val completed = cases.count { it.status.contains("APPROVED") || it.status.contains("COMPLETED") || it.status.contains("RESOLVED") }
                     val assigned = cases.count { it.status.contains("ASSIGNED") }
@@ -166,10 +172,17 @@ class ExtendedAgentDashboardActivity : AppCompatActivity() {
                     tvTodayVisitSection.visibility = View.VISIBLE
                     cardTodayVisit.visibility = View.VISIBLE
                     activeTodayTaskId = first.id
-                    activeTodayTitle = first.notes?.take(35) ?: first.caseType.replace('_', ' ')
-                    activeTodayFarmer = "Farmer ${first.farmerId.take(8)}"
-                    activeTodayAnimal = first.animalId
-                    activeTodayCaseType = first.caseType
+                    activeTodayTitle = first.requestPurpose?.takeIf { it.isNotBlank() }
+                        ?: first.notes?.take(35)
+                        ?: first.caseType.replace('_', ' ')
+                    activeTodayFarmer = first.farmerName.orEmpty().ifBlank { "Farmer details unavailable" }
+                    activeTodayFarmerCode = first.farmerCode.orEmpty().ifBlank { first.farmerId }
+                    activeTodayFarmerPhone = first.farmerPhone.orEmpty()
+                    activeTodayAnimal = first.animalTagNumber.orEmpty().ifBlank { "New cattle — tag pending" }
+                    activeTodayLocation = first.farmerVillageName.orEmpty().ifBlank { "Location unavailable" }
+                    activeTodaySchedule = first.dueAt?.let { com.example.cattleinsurance.utils.DateTimeUtils.formatToIst(it) }
+                        ?: "Not scheduled"
+                    activeTodayCaseType = if (routesThroughEnrollment(first)) "ENROLLMENT" else first.caseType
                     tvTodayAppId.text = first.caseNumber
                     tvTodayBadge.text = first.status.replace('_', ' ')
                     tvTodayTaskTitle.text = activeTodayTitle
@@ -207,6 +220,19 @@ class ExtendedAgentDashboardActivity : AppCompatActivity() {
         cardUpcomingTask.visibility = View.GONE
     }
 
+    private fun routesThroughEnrollment(caseModel: com.example.cattleinsurance.model.WorkflowCaseDto): Boolean {
+        val requestText = listOfNotNull(caseModel.requestPurpose, caseModel.notes)
+            .joinToString(" ")
+        val tagText = caseModel.animalTagNumber.orEmpty()
+        return caseModel.caseType == "ENROLLMENT" ||
+            requestText.contains("renewal", ignoreCase = true) ||
+            requestText.contains("new cattle", ignoreCase = true) ||
+            requestText.contains("new insurance", ignoreCase = true) ||
+            requestText.contains("insurance enrollment", ignoreCase = true) ||
+            tagText.contains("new cattle", ignoreCase = true) ||
+            tagText.contains("tag pending", ignoreCase = true)
+    }
+
     private fun setupListeners() {
         btnSyncIcon.setOnClickListener {
             val intent = Intent(this, SyncDataActivity::class.java)
@@ -226,7 +252,13 @@ class ExtendedAgentDashboardActivity : AppCompatActivity() {
         }
 
         btnCallFarmer.setOnClickListener {
-            Toast.makeText(this, "Farmer contact is available in the live task detail.", Toast.LENGTH_SHORT).show()
+            val phone = activeTodayFarmerPhone.trim()
+            if (phone.isBlank()) {
+                Toast.makeText(this, "The farmer has not recorded a mobile number.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val cleanPhone = phone.filter(Char::isDigit)
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanPhone")))
         }
 
         btnViewTask.setOnClickListener {
@@ -277,7 +309,11 @@ class ExtendedAgentDashboardActivity : AppCompatActivity() {
             if (taskId == activeTodayTaskId) {
                 putExtra("TASK_TITLE", activeTodayTitle)
                 putExtra("FARMER_NAME", activeTodayFarmer)
+                putExtra("FARMER_CODE", activeTodayFarmerCode)
+                putExtra("FARMER_PHONE", activeTodayFarmerPhone)
                 putExtra("CATTLE_TAG", activeTodayAnimal)
+                putExtra("LOCATION", activeTodayLocation)
+                putExtra("SCHEDULE", activeTodaySchedule)
                 putExtra("CASE_TYPE", activeTodayCaseType)
             }
         }

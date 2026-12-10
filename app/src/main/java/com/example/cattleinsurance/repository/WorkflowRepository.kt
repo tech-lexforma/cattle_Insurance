@@ -125,7 +125,13 @@ class WorkflowRepository {
                     policy.nullableDouble("premium_paid"), policy.nullableString("coverage_type"),
                     policy.nullableString("valid_until"), policy.nullableString("status"))
             },
-            documents
+            documents,
+            c.nullableDouble("approved_amount"),
+            c.nullableDouble("claim_amount") ?: c.nullableDouble("amount"),
+            c.nullableString("payment_status"),
+            c.nullableString("approved_at"),
+            c.nullableString("final_decision_at"),
+            c.nullableString("updated_at")
         )
     }
     suspend fun create(request: WorkflowCreateRequest): Resource<WorkflowResponse> = call { api.createWorkflowCase(request) }

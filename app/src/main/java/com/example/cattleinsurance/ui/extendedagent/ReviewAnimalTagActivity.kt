@@ -39,6 +39,7 @@ class ReviewAnimalTagActivity : AppCompatActivity() {
     private lateinit var tvAnimalAgeLactationWeight: TextView
     private lateinit var tvHealthBadge: TextView
     private lateinit var tvMilkYieldText: TextView
+    private lateinit var ivAnimalThumb: ImageView
 
     private lateinit var btnEditAnimalDetails: ImageView
     private lateinit var btnEditTagDetails: ImageView
@@ -121,6 +122,7 @@ class ReviewAnimalTagActivity : AppCompatActivity() {
         tvAnimalAgeLactationWeight = findViewById(R.id.tvAnimalAgeLactationWeight)
         tvHealthBadge = findViewById(R.id.tvHealthBadge)
         tvMilkYieldText = findViewById(R.id.tvMilkYieldText)
+        ivAnimalThumb = findViewById(R.id.ivAnimalThumb)
 
         btnEditAnimalDetails = findViewById(R.id.btnEditAnimalDetails)
         btnEditTagDetails = findViewById(R.id.btnEditTagDetails)
@@ -165,6 +167,7 @@ class ReviewAnimalTagActivity : AppCompatActivity() {
         tvAnimalAgeLactationWeight.text = "${draft.ageYears} yr ${draft.ageMonths} mo • ${draft.lactationStatus} • ${draft.weightKg} kg"
         tvHealthBadge.text = draft.healthStatus
         tvMilkYieldText.text = "${draft.dailyMilkYield} litres/day"
+        bindGridPhoto(draft.photoCowFrontUri, ivAnimalThumb)
 
         tvConfirmedTagNumber.text = draft.earTagNumber
         tvTaggedDateTime.text = "${draft.taggingDate} • ${draft.taggingTime}"
@@ -205,8 +208,8 @@ class ReviewAnimalTagActivity : AppCompatActivity() {
         if (draft.isTagActivated) {
             cbConfirmTag.isChecked = true
             cbConfirmTag.isEnabled = false
-            btnConfirmActivate.text = "Tag activated"
-            btnConfirmActivate.isEnabled = false
+            btnConfirmActivate.text = "Continue enrollment"
+            btnConfirmActivate.isEnabled = true
             btnConfirmActivate.alpha = 1.0f
             return
         }
@@ -242,6 +245,10 @@ class ReviewAnimalTagActivity : AppCompatActivity() {
         }
 
         btnConfirmActivate.setOnClickListener {
+            if (draft.isTagActivated) {
+                continueEnrollment()
+                return@setOnClickListener
+            }
             if (!validateActivationConditions()) {
                 val message = if (confirmedTagNumber().isBlank()) {
                     "Scan or enter the ear tag number before activation."
@@ -281,6 +288,12 @@ class ReviewAnimalTagActivity : AppCompatActivity() {
 
     private fun openTagEditor() {
         startActivity(Intent(this, CattleDetailsNewTaggingActivity::class.java).apply {
+            putExtra("TASK_ID", draft.taskId)
+        })
+    }
+
+    private fun continueEnrollment() {
+        startActivity(Intent(this, draft.getFirstIncompleteStepClass()).apply {
             putExtra("TASK_ID", draft.taskId)
         })
     }

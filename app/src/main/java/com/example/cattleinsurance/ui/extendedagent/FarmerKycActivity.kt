@@ -153,18 +153,10 @@ class FarmerKycActivity : AppCompatActivity() {
             etMobile.error = "Valid mobile number is required"
             return false
         }
-        if (etLandmark.text.toString().trim().isEmpty()) {
-            etLandmark.error = "Landmark is required"
-            return false
-        }
-        if (etVillageTaluk.text.toString().trim().isEmpty()) {
-            etVillageTaluk.error = "Village & Taluk is required"
-            return false
-        }
-        if (etPinCode.text.toString().trim().length < 6) {
-            etPinCode.error = "Valid 6-digit PIN code is required"
-            return false
-        }
+        // Address is prefilled from the farmer profile when available. Village,
+        // district, state, and PIN are reference fields: the field worker may
+        // improve them, but an existing profile must not be blocked merely
+        // because it was registered with one unstructured address string.
         return true
     }
 
@@ -184,7 +176,14 @@ class FarmerKycActivity : AppCompatActivity() {
             sessionManager.saveEnrollmentDraft(draft.taskId, Gson().toJson(draft))
             lifecycleScope.launch {
                 val result = EnrollmentWorkflowSync.complete(draft.taskId, "KYC", JsonObject().apply {
-                    addProperty("farmer_name", draft.farmerName); addProperty("mobile", draft.mobileNumber); addProperty("village", draft.villageAndTaluk)
+                    addProperty("farmer_name", draft.farmerName)
+                    addProperty("farmer_id", draft.farmerId)
+                    addProperty("mobile", draft.mobileNumber)
+                    addProperty("address", draft.landmark)
+                    addProperty("village", draft.villageAndTaluk)
+                    addProperty("district", draft.district)
+                    addProperty("state", draft.state)
+                    addProperty("pin_code", draft.pinCode)
                 })
                 if (result is com.example.cattleinsurance.model.Resource.Success) {
                     startActivity(Intent(this@FarmerKycActivity, AadhaarVerificationActivity::class.java).apply { putExtra("TASK_ID", draft.taskId) })

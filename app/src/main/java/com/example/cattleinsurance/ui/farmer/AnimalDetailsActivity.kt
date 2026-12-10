@@ -22,6 +22,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.example.cattleinsurance.R
+import com.example.cattleinsurance.di.ServiceLocator
 import com.example.cattleinsurance.model.AnimalDetailData
 import com.example.cattleinsurance.model.AnimalReferenceUpdateRequest
 import com.example.cattleinsurance.model.AnimalStatus
@@ -77,6 +78,7 @@ class AnimalDetailsActivity : AppCompatActivity() {
     private var policyDocUrl: String? = null
     private var currentAnimalTag: String = ""
     private var currentSpeciesAge: String = ""
+    private var hasPaidDeathClaim: Boolean = false
 
     private val animalDetailsViewModel: AnimalDetailsViewModel by viewModels()
 
@@ -181,6 +183,8 @@ class AnimalDetailsActivity : AppCompatActivity() {
         tvInfoAge.text = if (age.contains("•")) age.split("•")[1].trim() else age
 
         updateActionButtons(animalStatus)
+        loadEnrollmentEvidenceFromWorkflow()
+        loadPaidDeathClaimStatus()
     }
 
     private fun fetchAnimalDetails() {
@@ -322,6 +326,7 @@ class AnimalDetailsActivity : AppCompatActivity() {
         // The policy is the authoritative result of a completed enrollment.  Prefer
         // it so a refresh cannot temporarily show an active policy as uninsured.
         animalStatus = when {
+            hasPaidDeathClaim -> AnimalStatus.DECEASED
             (data.insurance?.status ?: "").equals("ACTIVE", ignoreCase = true) -> AnimalStatus.INSURED
             statusUpper.contains("EXPIRING") -> AnimalStatus.EXPIRING
             statusUpper.contains("EXPIRED") -> AnimalStatus.EXPIRED
@@ -363,6 +368,95 @@ class AnimalDetailsActivity : AppCompatActivity() {
         tvInfoAge.text = "Not available"
         tvInfoGender.text = "Not available"
         tvInfoColor.text = "Not available"
+    }
+
+    /** The animal API owns the policy record. Enrollment evidence is stored on
+     * its workflow case, so load it separately instead of showing local-only
+     * placeholder photos after the farmer signs in on another device. */
+    private fun loadEnrollmentEvidenceFromWorkflow() {
+        if (currentAnimalTag.isBlank()) return
+        lifecycleScope.launch {
+            val result = ServiceLocator.getWorkflowRepository().mappedQueue("all")
+            if (result !is Resource.Success) return@launch
+            val enrollment = result.data
+                .filter { it.animalTagNumber.equals(currentAnimalTag, ignoreCase = true) }
+                .maxByOrNull { it.createdAt }
+                ?: return@launch
+
+            enrollment.tasks.forEach { task ->
+                val taskType = task.taskType.uppercase()
+                val bodyScore = task.result?.get("body_score")?.takeIf { !it.isJsonNull }?.asDouble
+                val muzzleId = task.result?.get("muzzle_id")?.takeIf { !it.isJsonNull }?.asString
+                if (taskType.contains("BCS") && bodyScore != null) {
+                    findViewById<TextView>(R.id.tvBcsScoreValue)?.text = "$bodyScore / 5.0"
+                    findViewById<TextView>(R.id.tvBcsStatusPill)?.text = "Recorded"
+                }
+                if (taskType.contains("MUZZLE") && !muzzleId.isNullOrBlank()) {
+                    findViewById<TextView>(R.id.tvMuzzleId)?.text = muzzleId
+                    findViewById<TextView>(R.id.tvMuzzleStatusPill)?.text = "Validated ✓"
+                }
+                if (taskType.contains("TAG") || task.result?.has("ear_tag_number") == true) {
+                    val record = task.result ?: return@forEach
+                    val species = record.get("animal_type")?.takeIf { !it.isJsonNull }?.asString
+                    val breed = record.get("breed")?.takeIf { !it.isJsonNull }?.asString
+                    val years = record.get("age_years")?.takeIf { !it.isJsonNull }?.asInt
+                    val months = record.get("age_months")?.takeIf { !it.isJsonNull }?.asInt
+                    val sex = record.get("sex")?.takeIf { !it.isJsonNull }?.asString
+                    val colour = record.get("coat_color")?.takeIf { !it.isJsonNull }?.asString
+                    species?.takeIf { it.isNotBlank() }?.let { tvInfoSpecies.text = it }
+                    breed?.takeIf { it.isNotBlank() }?.let { tvInfoBreed.text = it }
+                    if (years != null) tvInfoAge.text = "$years years${if ((months ?: 0) > 0) " $months months" else ""}"
+                    sex?.takeIf { it.isNotBlank() }?.let { tvInfoGender.text = it }
+                    colour?.takeIf { it.isNotBlank() }?.let { tvInfoColor.text = it }
+                }
+            }
+
+            enrollment.documents.forEach { document ->
+                val path = document.storagePath.orEmpty().lowercase()
+                val target = when {
+                    path.contains("enrollment_front") -> ivPhotoFront
+                    path.contains("enrollment_rear") -> ivPhotoRear
+                    path.contains("enrollment_left") -> ivPhotoLeft
+                    path.contains("enrollment_right") -> ivPhotoRight
+                    path.contains("enrollment_tag") -> ivPhotoEarTag
+                    path.contains("enrollment_owner") -> ivPhotoOwnerSelfie
+                    else -> null
+                }
+                if (target != null && !document.url.isNullOrBlank()) {
+                    Glide.with(this@AnimalDetailsActivity)
+                        .load(document.url)
+                        .placeholder(R.drawable.ic_cow_photo_placeholder)
+                        .error(R.drawable.ic_cow_photo_placeholder)
+                        .into(target)
+                }
+            }
+        }
+    }
+
+    /** A paid death/postmortem claim ends the animal's active insurance life. */
+    private fun loadPaidDeathClaimStatus() {
+        if (currentAnimalTag.isBlank()) return
+        lifecycleScope.launch {
+            when (val result = ServiceLocator.getWorkflowRepository().mappedQueue("mine")) {
+                is Resource.Success -> {
+                    hasPaidDeathClaim = result.data.any { case ->
+                        case.caseType.equals("CLAIM", true) &&
+                            case.status.equals("CLAIM_PAID", true) &&
+                            case.animalTagNumber.equals(currentAnimalTag, true) &&
+                            ("${case.requestPurpose} ${case.notes}".contains("death", true) ||
+                                "${case.requestPurpose} ${case.notes}".contains("postmortem", true))
+                    }
+                    if (hasPaidDeathClaim) {
+                        animalStatus = AnimalStatus.DECEASED
+                        updateActionButtons(animalStatus)
+                        tvInsuranceStatusPill.text = "Claim settled"
+                        tvInsuranceStatusPill.setBackgroundResource(R.drawable.bg_pill_deceased)
+                        tvInsuranceStatusPill.setTextColor(Color.parseColor("#9B2C2C"))
+                    }
+                }
+                else -> Unit
+            }
+        }
     }
 
     private fun String?.orDisplayValue(): String =
@@ -437,12 +531,14 @@ class AnimalDetailsActivity : AppCompatActivity() {
     private fun updateActionButtons(status: AnimalStatus) {
         when (status) {
             AnimalStatus.INSURED -> {
+                btnPrimaryAction.visibility = View.VISIBLE
                 tvStatusBadge.text = getString(R.string.insuredTitle)
                 tvStatusBadge.setBackgroundResource(R.drawable.bg_pill_insured)
                 tvStatusBadge.setTextColor(Color.parseColor("#2E7D32"))
                 btnPrimaryAction.text = getString(R.string.downloadPolicy)
             }
             AnimalStatus.UNINSURED -> {
+                btnPrimaryAction.visibility = View.VISIBLE
                 tvStatusBadge.text = getString(R.string.uninsured)
                 tvStatusBadge.setBackgroundResource(R.drawable.bg_pill_uninsured)
                 tvStatusBadge.setTextColor(Color.parseColor("#D84315"))
@@ -451,22 +547,25 @@ class AnimalDetailsActivity : AppCompatActivity() {
             AnimalStatus.DECEASED -> {
                 tvStatusBadge.text = getString(R.string.deceased)
                 tvStatusBadge.setBackgroundResource(R.drawable.bg_pill_deceased)
-                tvStatusBadge.setTextColor(Color.parseColor("#388E3C"))
-                btnPrimaryAction.text = getString(R.string.downloadPolicy)
+                tvStatusBadge.setTextColor(Color.parseColor("#9B2C2C"))
+                btnPrimaryAction.visibility = View.GONE
             }
             AnimalStatus.EXPIRING -> {
+                btnPrimaryAction.visibility = View.VISIBLE
                 tvStatusBadge.text = "Expiring"
                 tvStatusBadge.setBackgroundResource(R.drawable.bg_pill_pending)
                 tvStatusBadge.setTextColor(Color.parseColor("#C85A32"))
                 btnPrimaryAction.text = getString(R.string.raiseRequest)
             }
             AnimalStatus.EXPIRED -> {
+                btnPrimaryAction.visibility = View.VISIBLE
                 tvStatusBadge.text = getString(R.string.expired)
                 tvStatusBadge.setBackgroundResource(R.drawable.bg_pill_expired)
                 tvStatusBadge.setTextColor(Color.parseColor("#C62828"))
                 btnPrimaryAction.text = getString(R.string.raiseRequest)
             }
             else -> {
+                btnPrimaryAction.visibility = View.VISIBLE
                 tvStatusBadge.text = getString(R.string.insuredTitle)
                 tvStatusBadge.setBackgroundResource(R.drawable.bg_pill_insured)
                 tvStatusBadge.setTextColor(Color.parseColor("#2E7D32"))

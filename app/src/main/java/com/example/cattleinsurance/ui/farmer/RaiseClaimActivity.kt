@@ -140,13 +140,24 @@ class RaiseClaimActivity : AppCompatActivity() {
 
         btnSubmitClaim.isEnabled = false
         lifecycleScope.launch {
-            val notes = "Incident: $incidentTypeStr. Location: $location. $desc"
+            // These values form the canonical claim narrative consumed by the
+            // Assigner, Veterinarian, Camp In-charge and Senior Officer.
+            val notes = buildString {
+                append("Claim type: Death / Postmortem. ")
+                append("Incident type: ").append(incidentTypeStr).append(". ")
+                append("Incident date & time: ").append(etIncidentDateTime.text.toString().trim()).append(". ")
+                append("Incident location: ").append(location).append(". ")
+                append("Farmer observations: ").append(desc)
+            }
             when (val result = ServiceLocator.getWorkflowRepository().create(
                 WorkflowCreateRequest(
                     caseType = "CLAIM",
                     farmerId = farmerId,
                     animalId = selectedCattleId,
-                    priority = if (incidentTypeStr.contains("Death")) "urgent" else "high",
+                    requestPurpose = "death_postmortem_claim",
+                    // The deployed workflow database only accepts its defined
+                    // priority enum values; "urgent" is not one of them.
+                    priority = "high",
                     notes = notes
                 )
             )) {

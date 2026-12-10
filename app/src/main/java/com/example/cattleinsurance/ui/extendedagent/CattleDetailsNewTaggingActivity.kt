@@ -2,8 +2,10 @@ package com.example.cattleinsurance.ui.extendedagent
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.net.Uri
 import android.os.Bundle
@@ -17,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.example.cattleinsurance.R
@@ -32,6 +35,12 @@ import com.google.android.material.card.MaterialCardView
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MultipartBody
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -55,6 +64,7 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
     private lateinit var etEarTagNumber: EditText
     private lateinit var btnScanTag: MaterialButton
     private lateinit var tvConfirmedTag: TextView
+    private lateinit var tvTagStatus: TextView
 
     private lateinit var etTaggingDate: EditText
     private lateinit var etTaggingTime: EditText
@@ -117,13 +127,24 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
     private var activePhotoSlot: String = ""
     private var activeCameraUri: Uri? = null
 
+    private val locationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+            if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+            ) {
+                detectGpsLocation()
+            } else {
+                showGpsUnavailable("Location permission is required — tap to retry")
+            }
+        }
+
     private val scanEarTagLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
             val scannedCode = result.data?.getStringExtra("SCANNED_VALUE")
             if (!scannedCode.isNullOrBlank()) {
                 val cleanedTag = scannedCode.uppercase().trim()
                 etEarTagNumber.setText(cleanedTag)
-                tvConfirmedTag.text = cleanedTag
+                updateTagCandidateUi(cleanedTag)
                 draft.earTagNumber = cleanedTag
                 saveDraftFromInputs()
                 Toast.makeText(this, "Ear Tag Scanned: $cleanedTag ✓", Toast.LENGTH_SHORT).show()
@@ -168,6 +189,37 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
             }
             saveDraftFromInputs()
             updatePhotoStatusViews()
+            uploadCapturedEnrollmentPhoto(activePhotoSlot, activeCameraUri!!)
+        }
+    }
+
+    /** Stores evidence against the live workflow case so it is available to the
+     * farmer, reviewers and a different device after sign-out. */
+    private fun uploadCapturedEnrollmentPhoto(slot: String, uri: Uri) {
+        if (draft.taskId.isBlank()) return
+        lifecycleScope.launch {
+            val uploaded = withContext(Dispatchers.IO) {
+                runCatching {
+                    val file = java.io.File(cacheDir, "enrollment_${slot.lowercase()}_${draft.taskId}_${System.currentTimeMillis()}.jpg")
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        file.outputStream().use(input::copyTo)
+                    } ?: return@runCatching false
+                    val part = MultipartBody.Part.createFormData(
+                        "evidence_file",
+                        file.name,
+                        file.asRequestBody("image/jpeg".toMediaTypeOrNull())
+                    )
+                    val result = ServiceLocator.getWorkflowRepository().uploadEvidence(
+                        draft.taskId.toRequestBody("text/plain".toMediaTypeOrNull()),
+                        part
+                    )
+                    file.delete()
+                    result is Resource.Success
+                }.getOrDefault(false)
+            }
+            if (!uploaded) {
+                Toast.makeText(this@CattleDetailsNewTaggingActivity, "Photo was saved on this device, but could not be uploaded. Retake it when connected.", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -259,6 +311,7 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
         etEarTagNumber = findViewById(R.id.etEarTagNumber)
         btnScanTag = findViewById(R.id.btnScanTag)
         tvConfirmedTag = findViewById(R.id.tvConfirmedTag)
+        tvTagStatus = findViewById(R.id.tvTagStatus)
 
         etTaggingDate = findViewById(R.id.etTaggingDate)
         etTaggingTime = findViewById(R.id.etTaggingTime)
@@ -352,7 +405,7 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
         etIdentifyingMarks.setText(draft.identifyingMarks)
 
         etEarTagNumber.setText(draft.earTagNumber)
-        tvConfirmedTag.text = draft.earTagNumber
+        updateTagCandidateUi(draft.earTagNumber)
 
         // By default date & time are set to live current date & time
         val displayNow = com.example.cattleinsurance.utils.DateTimeUtils.formatDateTimeIst()
@@ -393,9 +446,14 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
                         .lowercase(Locale.getDefault())
                         .replaceFirstChar { it.titlecase(Locale.getDefault()) }
                     tvFarmerSubCode.text = "Enrollment request • $readableStatus"
-                    if (liveCase.animalTagNumber?.isNotBlank() == true && draft.earTagNumber.isBlank()) {
-                        etEarTagNumber.setText(liveCase.animalTagNumber)
-                        tvConfirmedTag.text = liveCase.animalTagNumber
+                    val serverTag = liveCase.animalTagNumber.orEmpty()
+                    if (serverTag.isNotBlank() &&
+                        !serverTag.contains("tag pending", ignoreCase = true) &&
+                        !serverTag.contains("new cattle", ignoreCase = true) &&
+                        draft.earTagNumber.isBlank()
+                    ) {
+                        etEarTagNumber.setText(serverTag)
+                        updateTagCandidateUi(serverTag)
                     }
                 }
                 else -> Unit // The offline draft remains visible until the next sync.
@@ -404,6 +462,13 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
     }
 
     private fun detectGpsLocation() {
+        val hasFine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!hasFine && !hasCoarse) {
+            etGpsCoordinates.text = "Location permission required — tap to allow"
+            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            return
+        }
         etGpsCoordinates.text = "Detecting GPS location…"
         Toast.makeText(this, "Detecting GPS location...", Toast.LENGTH_SHORT).show()
 
@@ -428,14 +493,33 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
                 saveDraftFromInputs()
                 Toast.makeText(this, "Location Captured ✓: $gpsStr ($accStr)", Toast.LENGTH_SHORT).show()
             },
-            onError = { _ ->
-                etGpsCoordinates.text = "GPS unavailable — tap to retry"
+            onError = { message ->
+                showGpsUnavailable("$message — tap to retry")
                 draft.gpsCoordinates = ""
                 draft.locationAccuracy = ""
                 draft.locationStatus = "Pending/Unavailable"
                 saveDraftFromInputs()
             }
         )
+    }
+
+    private fun showGpsUnavailable(message: String) {
+        etGpsCoordinates.text = message
+        etTaggingLocation.text = draft.taggingLocation.takeIf { it.isNotBlank() }
+            ?: "GPS location unavailable"
+    }
+
+    private fun updateTagCandidateUi(tag: String) {
+        if (tag.isBlank()) {
+            tvConfirmedTag.text = "No ear tag entered"
+            tvTagStatus.text = "Pending"
+        } else if (draft.isTagActivated) {
+            tvConfirmedTag.text = tag
+            tvTagStatus.text = "Activated"
+        } else {
+            tvConfirmedTag.text = tag
+            tvTagStatus.text = "Confirm next"
+        }
     }
 
     private fun updatePhotoStatusViews() {
@@ -519,6 +603,13 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
         etGpsCoordinates.setOnClickListener {
             detectGpsLocation()
         }
+        etEarTagNumber.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                updateTagCandidateUi(s?.toString()?.trim().orEmpty())
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
         tvEditTaggingLocation.setOnClickListener {
             val input = EditText(this).apply { setText(draft.taggingLocation); setSelection(text.length) }
             androidx.appcompat.app.AlertDialog.Builder(this)
@@ -608,7 +699,15 @@ class CattleDetailsNewTaggingActivity : AppCompatActivity() {
             saveDraftFromInputs()
             lifecycleScope.launch {
                 val result = EnrollmentWorkflowSync.complete(draft.taskId, "TAGGING", JsonObject().apply {
-                    addProperty("ear_tag_number", draft.earTagNumber); addProperty("breed", draft.breed)
+                    addProperty("ear_tag_number", draft.earTagNumber)
+                    addProperty("animal_type", draft.animalType)
+                    addProperty("animal_name", draft.animalName)
+                    addProperty("breed", draft.breed)
+                    addProperty("age_years", draft.ageYears)
+                    addProperty("age_months", draft.ageMonths)
+                    addProperty("sex", draft.sex)
+                    addProperty("coat_color", draft.coatColor)
+                    addProperty("identifying_marks", draft.identifyingMarks)
                     addProperty("gps_coordinates", draft.gpsCoordinates); addProperty("tagging_location", draft.taggingLocation)
                     addProperty("location_accuracy", draft.locationAccuracy)
                 })

@@ -6,12 +6,14 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.bumptech.glide.Glide
 import com.example.cattleinsurance.di.ServiceLocator
 import com.example.cattleinsurance.model.Resource
 import com.example.cattleinsurance.model.WorkflowActionRequest
@@ -19,6 +21,7 @@ import com.example.cattleinsurance.R
 import com.example.cattleinsurance.utils.BottomTab
 import com.example.cattleinsurance.utils.LocaleHelper
 import com.example.cattleinsurance.utils.NavigationUtils
+import com.example.cattleinsurance.utils.DateTimeUtils
 import kotlinx.coroutines.launch
 
 class VeterinaryVisitDetailsActivity : AppCompatActivity() {
@@ -60,6 +63,13 @@ class VeterinaryVisitDetailsActivity : AppCompatActivity() {
     private lateinit var cardReferencePhotos: View
     private lateinit var tvTagHeader: TextView
     private lateinit var tvOwnerHeader: TextView
+    private lateinit var tvReferencePhotoSource: TextView
+    private lateinit var ivReferenceFront: ImageView
+    private lateinit var ivReferenceRear: ImageView
+    private lateinit var ivReferenceLeft: ImageView
+    private lateinit var ivReferenceRight: ImageView
+    private lateinit var ivReferenceTag: ImageView
+    private lateinit var ivReferenceOwner: ImageView
 
     private lateinit var cardAnimalInformation: View
     private lateinit var tvInfoOwner: TextView
@@ -131,6 +141,13 @@ class VeterinaryVisitDetailsActivity : AppCompatActivity() {
         cardReferencePhotos = findViewById(R.id.cardReferencePhotos)
         tvTagHeader = findViewById(R.id.tvTagHeader)
         tvOwnerHeader = findViewById(R.id.tvOwnerHeader)
+        tvReferencePhotoSource = findViewById(R.id.tvReferencePhotoSource)
+        ivReferenceFront = findViewById(R.id.ivReferenceFront)
+        ivReferenceRear = findViewById(R.id.ivReferenceRear)
+        ivReferenceLeft = findViewById(R.id.ivReferenceLeft)
+        ivReferenceRight = findViewById(R.id.ivReferenceRight)
+        ivReferenceTag = findViewById(R.id.ivReferenceTag)
+        ivReferenceOwner = findViewById(R.id.ivReferenceOwner)
 
         cardAnimalInformation = findViewById(R.id.cardAnimalInformation)
         tvInfoOwner = findViewById(R.id.tvInfoOwner)
@@ -169,6 +186,7 @@ class VeterinaryVisitDetailsActivity : AppCompatActivity() {
         tvTagHeader.text = cattleTag
         tvOwnerHeader.text = farmerName
         tvInfoOwner.text = farmerName
+        routePostmortemCaseIfNeeded(workId, farmerName, cattleTag)
 
         if (status.equals("Completed", ignoreCase = true)) {
             tvStatusBadge.text = "Completed"
@@ -237,6 +255,117 @@ class VeterinaryVisitDetailsActivity : AppCompatActivity() {
             tvDisclaimerNote.visibility = View.VISIBLE
 
             btnStartVisit.text = "Start Visit"
+            loadReferencePhotos(workId)
+        }
+    }
+
+    /** Defensive live routing for cards opened from stale task lists, links or
+     * notifications. A claim/postmortem must never render as an enrollment
+     * visit merely because an older client passed generic screen extras. */
+    private fun routePostmortemCaseIfNeeded(workId: String, farmerName: String, cattleTag: String) {
+        lifecycleScope.launch {
+            val result = ServiceLocator.getWorkflowRepository().case(workId)
+            val case = (result as? Resource.Success)?.data ?: return@launch
+            val purpose = case.requestPurpose.orEmpty()
+            val isPostmortem = case.caseType.equals("CLAIM", ignoreCase = true) ||
+                purpose.contains("postmortem", ignoreCase = true) ||
+                purpose.contains("death", ignoreCase = true) ||
+                case.tasks.any { it.taskType.equals("POSTMORTEM", ignoreCase = true) }
+            if (isPostmortem) {
+                startActivity(Intent(this@VeterinaryVisitDetailsActivity, PostmortemDetailsActivity::class.java).apply {
+                    putExtra("WORK_ID", workId)
+                    putExtra("FARMER_NAME", case.farmerName ?: farmerName)
+                    putExtra("CATTLE_TAG", case.animalTagNumber ?: cattleTag)
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                })
+                finish()
+            } else {
+                bindLiveCaseDetails(case)
+            }
+        }
+    }
+
+    private fun bindLiveCaseDetails(case: com.example.cattleinsurance.model.WorkflowCaseDto) {
+        tvWorkId.text = case.caseNumber
+        tvWorkTitle.text = case.requestPurpose?.takeIf { it.isNotBlank() }
+            ?: case.caseType.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
+        tvWorkDescription.text = case.notes?.takeIf { it.isNotBlank() } ?: "No additional details recorded."
+        tvStatusBadge.text = case.status.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
+
+        tvFarmerName.text = case.farmerName?.takeIf { it.isNotBlank() } ?: "Not recorded"
+        tvFarmerId.text = case.farmerCode?.takeIf { it.isNotBlank() } ?: case.farmerId.ifBlank { "Not recorded" }
+        tvFarmerMobile.text = case.farmerPhone?.takeIf { it.isNotBlank() } ?: "Not recorded"
+        tvVillage.text = case.farmerVillageName?.takeIf { it.isNotBlank() } ?: "Not recorded"
+        tvCattleTag.text = case.animalTagNumber?.takeIf { it.isNotBlank() } ?: case.animalId.ifBlank { "Not recorded" }
+        tvTagHeader.text = tvCattleTag.text
+        tvOwnerHeader.text = tvFarmerName.text
+        tvInfoOwner.text = tvFarmerName.text
+
+        tvAssignedVet.text = case.assignedVetName?.takeIf { it.isNotBlank() } ?: "Not recorded"
+        tvFieldAgent.text = "Not recorded"
+        tvAssignedDate.text = "Not recorded"
+        val scheduled = case.dueAt?.takeIf { it.isNotBlank() }?.let(DateTimeUtils::formatToIst) ?: "Not scheduled"
+        tvVisitDue.text = scheduled
+        tvScheduled.text = scheduled
+        tvScheduledDate.text = scheduled
+        tvScheduledTime.text = ""
+
+        tvAnimalSpecies.text = case.animalSpecies?.takeIf { it.isNotBlank() } ?: "Not recorded"
+        tvInfoSpecies.text = tvAnimalSpecies.text
+        tvInfoBreed.text = case.animalBreed?.takeIf { it.isNotBlank() } ?: "Not recorded"
+        tvAnimalAge.text = case.animalAge?.takeIf { it.isNotBlank() } ?: "Not recorded"
+        tvInfoAge.text = tvAnimalAge.text
+
+        case.tasks.forEach { task ->
+            val details = task.result ?: return@forEach
+            details.get("animal_type")?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }?.let {
+                tvAnimalSpecies.text = it
+                tvInfoSpecies.text = it
+            }
+            details.get("breed")?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }?.let { tvInfoBreed.text = it }
+            val years = details.get("age_years")?.takeIf { !it.isJsonNull }?.asInt
+            val months = details.get("age_months")?.takeIf { !it.isJsonNull }?.asInt
+            if (years != null) {
+                val age = "$years years${if ((months ?: 0) > 0) " $months months" else ""}"
+                tvAnimalAge.text = age
+                tvInfoAge.text = age
+            }
+            details.get("sex")?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }?.let { tvInfoGender.text = it }
+            details.get("coat_color")?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }?.let { tvInfoMarkings.text = it }
+        }
+    }
+
+    /** Shows the exact enrollment evidence captured by the field worker, never
+     * fabricated preview images. */
+    private fun loadReferencePhotos(workId: String) {
+        lifecycleScope.launch {
+            val result = ServiceLocator.getWorkflowRepository().case(workId)
+            if (result !is Resource.Success) {
+                tvReferencePhotoSource.text = "Reference photos unavailable"
+                return@launch
+            }
+            var count = 0
+            result.data.documents.forEach { document ->
+                val path = document.storagePath.orEmpty().lowercase()
+                val target = when {
+                    path.contains("enrollment_front") -> ivReferenceFront
+                    path.contains("enrollment_rear") -> ivReferenceRear
+                    path.contains("enrollment_left") -> ivReferenceLeft
+                    path.contains("enrollment_right") -> ivReferenceRight
+                    path.contains("enrollment_tag") -> ivReferenceTag
+                    path.contains("enrollment_owner") -> ivReferenceOwner
+                    else -> null
+                }
+                if (target != null && !document.url.isNullOrBlank()) {
+                    Glide.with(this@VeterinaryVisitDetailsActivity)
+                        .load(document.url)
+                        .placeholder(R.drawable.ic_cow_photo_placeholder)
+                        .error(R.drawable.ic_cow_photo_placeholder)
+                        .into(target)
+                    count++
+                }
+            }
+            tvReferencePhotoSource.text = if (count > 0) "$count captured reference photo${if (count == 1) "" else "s"}" else "No uploaded reference photos"
         }
     }
 

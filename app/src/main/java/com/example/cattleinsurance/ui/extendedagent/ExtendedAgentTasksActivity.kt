@@ -144,6 +144,7 @@ class ExtendedAgentTasksActivity : AppCompatActivity() {
 
     private fun getEaTasksFromRepository(): List<ExtendedAgentTaskModel> {
         return liveCases.map { caseModel ->
+            val isEnrollmentWork = routesThroughEnrollment(caseModel)
             val status = when {
                 caseModel.status.contains("APPROVED") || caseModel.status.contains("COMPLETED") -> TaskStatus.COMPLETED
                 caseModel.status.contains("ASSIGNED") -> TaskStatus.ASSIGNED
@@ -151,7 +152,11 @@ class ExtendedAgentTasksActivity : AppCompatActivity() {
             }
             ExtendedAgentTaskModel(
                 id = caseModel.id,
-                caseType = caseModel.caseType,
+                // Farmer-created new-cattle registrations begin as SERVICE_REQUEST
+                // until the Assigner assigns an Extension Agent.  From that point
+                // they must continue through the enrollment workflow, not a generic
+                // service-visit screen.
+                caseType = if (isEnrollmentWork) "ENROLLMENT" else caseModel.caseType,
                 title = caseModel.requestPurpose?.takeIf { it.isNotBlank() }
                     ?: caseModel.notes?.take(40)
                     ?: "${caseModel.caseType.replace('_', ' ')} • ${caseModel.caseNumber}",
@@ -169,15 +174,32 @@ class ExtendedAgentTasksActivity : AppCompatActivity() {
         }
     }
 
+    private fun isAssignedToExtensionAgent(caseModel: WorkflowCaseDto): Boolean =
+        caseModel.ownerRole == "EXTENSION_AGENT" ||
+            caseModel.tasks.any { task -> task.assignedRole == "EXTENSION_AGENT" }
+
+    private fun routesThroughEnrollment(caseModel: WorkflowCaseDto): Boolean {
+        val requestText = listOfNotNull(caseModel.requestPurpose, caseModel.notes)
+            .joinToString(" ")
+        val tagText = caseModel.animalTagNumber.orEmpty()
+        return caseModel.caseType == "ENROLLMENT" ||
+            requestText.contains("renewal", ignoreCase = true) ||
+            requestText.contains("new cattle", ignoreCase = true) ||
+            requestText.contains("new insurance", ignoreCase = true) ||
+            requestText.contains("insurance enrollment", ignoreCase = true) ||
+            tagText.contains("new cattle", ignoreCase = true) ||
+            tagText.contains("tag pending", ignoreCase = true)
+    }
+
     private fun loadLiveQueue() {
         lifecycleScope.launch {
             when (val result = ServiceLocator.getWorkflowRepository().mappedQueue("mine")) {
                 is Resource.Success -> {
-                    // Extension Agents can complete their assigned enrollment and
-                    // insurance-renewal work. Death claims remain Vet-only.
+                    // An initial new-cattle registration is stored as SERVICE_REQUEST
+                    // before assignment.  Do not hide it: the Extension Agent must
+                    // receive it and complete the enrollment journey.
                     liveCases = result.data.filter {
-                        (it.caseType == "ENROLLMENT" || (it.requestPurpose ?: it.notes).orEmpty().contains("renewal", ignoreCase = true)) &&
-                            (it.ownerRole == "EXTENSION_AGENT" || it.tasks.any { task -> task.assignedRole == "EXTENSION_AGENT" })
+                        isAssignedToExtensionAgent(it) && it.caseType != "CLAIM"
                     }
                     filterAndDisplayTasks()
                 }

@@ -51,6 +51,7 @@ class AssignerRequestDetailActivity : AppCompatActivity() {
     private var currentRequest: AssignerRequestItemDto? = null
     private var workflowCaseId: String? = null
     private var workflowStatus: String = ""
+    private var workflowCaseType: String = ""
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLanguageContext(newBase))
@@ -150,6 +151,7 @@ class AssignerRequestDetailActivity : AppCompatActivity() {
                     putExtra("FARMER_NAME", tvFarmerName.text.toString())
                     putExtra("CATTLE_TAG", tvCattleTag.text.toString())
                     putExtra("STATUS", workflowStatus)
+                    putExtra("CASE_TYPE", workflowCaseType)
                 })
                 return@setOnClickListener
             }
@@ -157,6 +159,22 @@ class AssignerRequestDetailActivity : AppCompatActivity() {
             val title = tvDetailReqType.text.toString()
             val farmer = tvFarmerName.text.toString()
             val tag = tvCattleTag.text.toString()
+
+            // A detail response can still be loading when the user taps the
+            // button. Its UUID is already canonical, so never send it through
+            // the legacy AssigningActivity wizard (which has fake defaults and
+            // an unnecessary Continue step).
+            if (isWorkflowCaseId(reqId)) {
+                startActivity(Intent(this, AssignPersonnelActivity::class.java).apply {
+                    putExtra("REQUEST_ID", reqId)
+                    putExtra("TITLE", title)
+                    putExtra("FARMER_NAME", farmer)
+                    putExtra("CATTLE_TAG", tag)
+                    putExtra("STATUS", intent.getStringExtra("STATUS").orEmpty())
+                    putExtra("CASE_TYPE", if (title.contains("postmortem", ignoreCase = true) || title.contains("death", ignoreCase = true)) "CLAIM" else "SERVICE_REQUEST")
+                })
+                return@setOnClickListener
+            }
 
             val intent = Intent(this, AssigningActivity::class.java).apply {
                 putExtra("REQUEST_ID", reqId)
@@ -310,18 +328,25 @@ class AssignerRequestDetailActivity : AppCompatActivity() {
                     val data = result.data
                     workflowCaseId = data.id
                     workflowStatus = data.status
+                    workflowCaseType = data.caseType
                     val notes = data.notes.orEmpty()
                     val requestType = data.requestPurpose?.takeIf { it.isNotBlank() }
                         ?: notes.lineSequence()
                         .firstOrNull { it.startsWith("Request type:", ignoreCase = true) }
                         ?.substringAfter(":")?.trim()?.takeIf { it.isNotBlank() } ?: "Service Request"
+                    val displayRequestType = when (requestType.lowercase()) {
+                        "death_postmortem_claim" -> "Death / Postmortem claim"
+                        "insurance_renewal_or_new" -> "Insurance renewal or new insurance"
+                        "animal_transfer" -> "Animal transfer request"
+                        else -> requestType.replace('_', ' ').replaceFirstChar { it.uppercase() }
+                    }
                     val farmerReason = notes.lineSequence()
                         .firstOrNull { it.startsWith("Farmer reason:", ignoreCase = true) }
                         ?.substringAfter(":")?.trim()?.takeIf { it.isNotBlank() }
                         ?: notes.ifBlank { "No additional details were provided for this request." }
 
                     tvDetailReqId.text = data.caseNumber
-                    tvDetailReqType.text = requestType
+                    tvDetailReqType.text = displayRequestType
                     tvDetailSubmittedDate.text = com.example.cattleinsurance.utils.DateTimeUtils.formatToIst(data.createdAt)
                     tvFarmerName.text = data.farmerName ?: "-"
                     tvFarmerId.text = data.farmerCode ?: "-"

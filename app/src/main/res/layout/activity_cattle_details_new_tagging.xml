@@ -475,7 +475,8 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <!-- Confirmed Tag Banner -->
+                    <!-- Ear-tag candidate. The tag is activated only after the
+                         explicit confirmation on the next review screen. -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -511,6 +512,7 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/tvTagStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_pill_pending"
@@ -518,8 +520,8 @@
                             android:fontFamily="@font/poppins"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="3dp"
-                            android:text="Confirmed"
-                            android:textColor="#16A34A"
+                            android:text="Pending"
+                            android:textColor="#C85A32"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>

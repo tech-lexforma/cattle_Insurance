@@ -5,9 +5,11 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Build
+import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
@@ -451,6 +453,13 @@ object NavigationUtils {
         val layoutBottomNav = activity.findViewById<View>(R.id.layoutBottomNav)
         val density = activity.resources.displayMetrics.density
 
+        // Dynamic API values (names, addresses, IDs and policy descriptions)
+        // used to share a RelativeLayout row with their label. A long value
+        // could paint over the label. Repair only rows that actually collide,
+        // changing them to a simple label-above-value layout. This is applied
+        // to every screen which uses the common inset setup.
+        installSafeDetailRows(mainView)
+
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(mainView) { view, insets ->
             val statusBarInsets = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())
             val displayCutoutInsets = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout())
@@ -473,6 +482,58 @@ object NavigationUtils {
             )
 
             insets
+        }
+    }
+
+    private fun installSafeDetailRows(root: View) {
+        fun inspect(view: View) {
+            if (view is RelativeLayout) {
+                view.addOnLayoutChangeListener { changed, _, _, _, _, _, _, _, _ ->
+                    repairOverlappingTextRow(changed as RelativeLayout)
+                }
+                view.post { repairOverlappingTextRow(view) }
+            }
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) inspect(view.getChildAt(index))
+            }
+        }
+        inspect(root)
+    }
+
+    private fun repairOverlappingTextRow(parent: RelativeLayout) {
+        val threshold = (8 * parent.resources.displayMetrics.density).toInt()
+        val textChildren = (0 until parent.childCount)
+            .mapNotNull { parent.getChildAt(it) as? TextView }
+            .filter { it.visibility == View.VISIBLE }
+
+        textChildren.filter { value ->
+            (value.layoutParams as? RelativeLayout.LayoutParams)
+                ?.getRule(RelativeLayout.ALIGN_PARENT_END) != 0
+        }.forEach { value ->
+            // Prefer a left-side sibling on the same visual row as the label.
+            val label = textChildren
+                .asSequence()
+                .filter { it !== value && it.left <= value.left }
+                .filter { kotlin.math.abs(it.top - value.top) <= maxOf(it.height, value.height) / 2 + threshold }
+                .filter { candidate ->
+                    (candidate.layoutParams as? RelativeLayout.LayoutParams)
+                        ?.getRule(RelativeLayout.ALIGN_PARENT_END) == 0
+                }
+                .minByOrNull { kotlin.math.abs(it.top - value.top) }
+                ?: return@forEach
+
+            if (label.right <= value.left - threshold) return@forEach
+
+            if (label.id == View.NO_ID) label.id = View.generateViewId()
+            val params = value.layoutParams as RelativeLayout.LayoutParams
+            params.removeRule(RelativeLayout.ALIGN_PARENT_END)
+            params.addRule(RelativeLayout.BELOW, label.id)
+            params.width = RelativeLayout.LayoutParams.MATCH_PARENT
+            params.topMargin = threshold
+            value.layoutParams = params
+            value.maxLines = 3
+            value.ellipsize = TextUtils.TruncateAt.END
+            value.requestLayout()
         }
     }
 

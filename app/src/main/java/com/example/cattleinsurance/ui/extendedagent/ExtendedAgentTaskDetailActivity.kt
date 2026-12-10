@@ -103,17 +103,25 @@ class ExtendedAgentTaskDetailActivity : AppCompatActivity() {
             status = TaskStatus.IN_PROGRESS
         )
 
-        // Vet-started work uses the same enrollment components. Seed only an
-        // empty draft with known case values; no verified field is overwritten
-        // and every pre-filled value remains editable until submission.
-        if (intent.getBooleanExtra("SEED_ENROLLMENT_DRAFT", false) && sessionManager.getEnrollmentDraft(taskId).isNullOrBlank()) {
+        // Seed an empty enrollment draft from the live farmer record.  Every
+        // value remains editable; this only prevents the field worker from
+        // retyping data the farmer already registered.
+        if (caseType == "ENROLLMENT" && sessionManager.getEnrollmentDraft(taskId).isNullOrBlank()) {
             sessionManager.saveEnrollmentDraft(taskId, com.google.gson.Gson().toJson(FarmerEnrollmentDraft(
                 taskId = taskId,
                 farmerName = farmerName,
                 farmerId = farmerCode,
                 mobileNumber = farmerPhone,
-                villageAndTaluk = location,
-                earTagNumber = cattleTag,
+                // The workflow response carries a single authoritative farmer
+                // address. Keep it intact in the address field rather than
+                // inventing village, district, or PIN values.
+                landmark = location,
+                // “New cattle — tag pending” is a workflow placeholder, never
+                // an ear-tag. The field worker must scan or enter the real tag.
+                earTagNumber = cattleTag.takeUnless {
+                    it.contains("tag pending", ignoreCase = true) ||
+                        it.contains("new cattle", ignoreCase = true)
+                }.orEmpty(),
                 breed = cattleBreed.takeUnless { it == "Breed unavailable" }.orEmpty(),
                 needsCattleDetailsReview = true
             )))
@@ -489,15 +497,34 @@ class ExtendedAgentTaskDetailActivity : AppCompatActivity() {
         val draft = sessionManager.getEnrollmentDraft(currentTask.id)?.let {
             runCatching { com.google.gson.Gson().fromJson(it, FarmerEnrollmentDraft::class.java) }.getOrNull()
         } ?: FarmerEnrollmentDraft(taskId = currentTask.id)
-        val intent = Intent(this, draft.getFirstIncompleteStepClass()).apply {
-            putExtra("TASK_ID", currentTask.id)
-            putExtra("ENROLLMENT_DATA", EnrollmentData(
-                taskId = currentTask.id, farmerName = currentTask.farmerName,
-                farmerCode = currentTask.farmerCode, farmerCategory = currentTask.farmerCategory,
-                breed = currentTask.cattleBreed
-            ))
+        lifecycleScope.launch {
+            // A new-cattle request begins as SERVICE_REQUEST so the Assigner can
+            // route it. This server action converts that same canonical record
+            // into ENROLLMENT and creates its required enrollment tasks before
+            // KYC is saved. It is safe to call again after a configuration change.
+            when (val result = ServiceLocator.getWorkflowRepository().action(
+                currentTask.id,
+                com.example.cattleinsurance.model.WorkflowActionRequest(action = "START_ENROLLMENT_WORKFLOW")
+            )) {
+                is Resource.Success -> {
+                    val intent = Intent(this@ExtendedAgentTaskDetailActivity, draft.getFirstIncompleteStepClass()).apply {
+                        putExtra("TASK_ID", currentTask.id)
+                        putExtra("ENROLLMENT_DATA", EnrollmentData(
+                            taskId = currentTask.id, farmerName = currentTask.farmerName,
+                            farmerCode = currentTask.farmerCode, farmerCategory = currentTask.farmerCategory,
+                            breed = currentTask.cattleBreed
+                        ))
+                    }
+                    startActivity(intent)
+                }
+                is Resource.Error -> Toast.makeText(
+                    this@ExtendedAgentTaskDetailActivity,
+                    result.message.ifBlank { "Could not start enrollment. Please retry." },
+                    Toast.LENGTH_LONG
+                ).show()
+                Resource.Loading -> Unit
+            }
         }
-        startActivity(intent)
     }
 
     private fun dialPhone(phone: String) {

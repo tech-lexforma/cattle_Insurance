@@ -24,7 +24,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Requests"
+            android:text="New requests"
             android:textColor="#002A54"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -44,16 +44,59 @@
         android:layout_height="1dp"
         android:background="#E8E0D5" />
 
-    <!-- Content Area / RecyclerView -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvAssignerRequests"
+    <!-- New requests remain here only until they are assigned. Assigned work is
+         deliberately tracked from the Works tab to prevent a second assignment. -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="24dp" />
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvAssignerRequests"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="24dp" />
+
+        <LinearLayout
+            android:id="@+id/layoutEmptyRequests"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="32dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="No new requests"
+                android:textColor="#002A54"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="Requests move to Works after you assign a veterinarian or extension agent."
+                android:textColor="#795548"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnViewAssignedWork"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginTop="20dp"
+                android:backgroundTint="#CC5D36"
+                android:text="View assigned work"
+                android:textColor="@android:color/white"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
 
     <!-- Fixed Bottom Navigation Bar -->
     <include layout="@layout/layout_bottom_navigation" />

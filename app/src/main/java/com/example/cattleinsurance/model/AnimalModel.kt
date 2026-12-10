@@ -11,5 +11,8 @@ data class AnimalModel(
     val breed: String,
     val status: AnimalStatus,
     val statusLabel: String,
-    val rightBottomDetail: String
+    val rightBottomDetail: String,
+    /** Canonical backend identifier. UI always displays [tagNumber], while
+     * workflow mutations use this value to avoid sending an ear tag as an ID. */
+    val backendId: String = ""
 )

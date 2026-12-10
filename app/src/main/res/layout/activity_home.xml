@@ -43,11 +43,10 @@
             </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/dimen_12dp"
                 android:layout_weight="1"
-                android:weightSum="2"
                 android:orientation="vertical">
 
                 <TextView
@@ -55,7 +54,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="@color/darkText"
-                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -63,8 +63,9 @@
                     android:id="@+id/tvFarmerRole"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textColor="@color/grayText"
                     android:textSize="13sp" />
             </LinearLayout>

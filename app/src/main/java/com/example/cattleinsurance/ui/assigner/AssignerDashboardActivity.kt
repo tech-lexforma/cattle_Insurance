@@ -248,7 +248,11 @@ class AssignerDashboardActivity : AppCompatActivity() {
                                     if (summary != null) {
                                         tvTotalRequestsCount.text = summary.totalRequests.toString()
                                         tvPendingRequestsCount.text = summary.pendingRequests.toString()
-                                        tvAssignedRequestsCount.text = (summary.assignedRequests + summary.inProgressRequests).toString()
+                                        // A case is still assigned while it is in progress.
+                                        // The API's assigned count already represents that
+                                        // unique active assignment, so adding in-progress here
+                                        // counted the same case twice.
+                                        tvAssignedRequestsCount.text = summary.assignedRequests.toString()
                                         tvCompletedRequestsCount.text = summary.resolvedRequests.toString()
                                     }
 

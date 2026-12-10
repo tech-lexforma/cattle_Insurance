@@ -84,6 +84,17 @@ class SeniorOfficerReportsDocumentsActivity : AppCompatActivity() {
                 }
                 binding.tvExamVerifiedBadge.text = if (case.documents.isEmpty()) "No documents" else "${case.documents.size} uploaded"
                 adapter.updateData(case.documents)
+                binding.tvSupportingDocumentsTitle.text = "Supporting documents (${case.documents.size})"
+                // RecyclerView inside a ScrollView otherwise measures just enough
+                // children for the viewport. Give the parent scroll the full list
+                // height so every evidence item, including the policy, is reachable.
+                binding.rvCaseDocuments.post {
+                    val rowHeight = (94 * resources.displayMetrics.density).toInt()
+                    binding.rvCaseDocuments.layoutParams = binding.rvCaseDocuments.layoutParams.apply {
+                        height = case.documents.size * rowHeight
+                    }
+                    binding.rvCaseDocuments.requestLayout()
+                }
             }
             is Resource.Error -> {
                 Toast.makeText(this@SeniorOfficerReportsDocumentsActivity, result.message, Toast.LENGTH_LONG).show()

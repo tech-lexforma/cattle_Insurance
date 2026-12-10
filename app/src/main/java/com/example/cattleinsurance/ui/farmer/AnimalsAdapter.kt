@@ -60,7 +60,7 @@ class AnimalsAdapter(
             }
             AnimalStatus.DECEASED -> {
                 holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_pill_deceased)
-                holder.tvStatusBadge.setTextColor(Color.parseColor("#388E3C"))
+                holder.tvStatusBadge.setTextColor(Color.parseColor("#9B2C2C"))
             }
             AnimalStatus.EXPIRING -> {
                 holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_pill_pending)

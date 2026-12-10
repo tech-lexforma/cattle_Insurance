@@ -647,6 +647,7 @@
                             android:layout_height="wrap_content">
 
                             <TextView
+                                android:id="@+id/labelCoverageType"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/coverageType"
@@ -655,9 +656,10 @@
 
                             <TextView
                                 android:id="@+id/tvCoverageType"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentEnd="true"
+                                android:layout_below="@id/labelCoverageType"
+                                android:layout_marginTop="4dp"
                                 android:textColor="@color/darkText"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -718,6 +720,7 @@
                             android:layout_marginBottom="10dp">
 
                             <TextView
+                                android:id="@+id/labelTaggingLocation"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Tagging Location"
@@ -726,9 +729,10 @@
 
                             <TextView
                                 android:id="@+id/tvTaggingLocation"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentEnd="true"
+                                android:layout_below="@id/labelTaggingLocation"
+                                android:layout_marginTop="4dp"
                                 android:textColor="@color/darkText"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -741,6 +745,7 @@
                             android:layout_marginBottom="10dp">
 
                             <TextView
+                                android:id="@+id/labelTaggingLandmark"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Landmark"
@@ -749,9 +754,10 @@
 
                             <TextView
                                 android:id="@+id/tvTaggingLandmark"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentEnd="true"
+                                android:layout_below="@id/labelTaggingLandmark"
+                                android:layout_marginTop="4dp"
                                 android:textColor="@color/darkText"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -764,6 +770,7 @@
                             android:layout_marginBottom="10dp">
 
                             <TextView
+                                android:id="@+id/labelGpsCoordinates"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="GPS Coordinates"
@@ -772,9 +779,10 @@
 
                             <TextView
                                 android:id="@+id/tvGpsCoordinates"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentEnd="true"
+                                android:layout_below="@id/labelGpsCoordinates"
+                                android:layout_marginTop="4dp"
                                 android:textColor="@color/terracotta"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -786,6 +794,7 @@
                             android:layout_height="wrap_content">
 
                             <TextView
+                                android:id="@+id/labelTaggingTimestamp"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Tagging Timestamp"
@@ -794,9 +803,10 @@
 
                             <TextView
                                 android:id="@+id/tvTaggingTimestamp"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentEnd="true"
+                                android:layout_below="@id/labelTaggingTimestamp"
+                                android:layout_marginTop="4dp"
                                 android:textColor="@color/darkText"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />

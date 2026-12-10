@@ -138,7 +138,7 @@ class SeniorOfficerCaseReviewActivity : AppCompatActivity() {
         binding.tvAge.text = case.animalAge ?: "Not recorded"
 
         binding.tvFarmerLivestockStatus.text = case.policy?.status?.replace('_', ' ') ?: "Not recorded"
-        binding.tvVetExamStatus.text = if (case.assignedVetName.isNullOrBlank()) "Not assigned" else "Assigned"
+        binding.tvVetExamStatus.text = case.veterinaryExaminationStatus()
         binding.btnDocsCount.text = "${case.documents.size} document${if (case.documents.size == 1) "" else "s"} ›"
         binding.tvCampInchargeReview.text = when (case.status) {
             "VET_EDIT_APPROVED" -> "Waiting for veterinarian resubmission"
@@ -157,4 +157,15 @@ class SeniorOfficerCaseReviewActivity : AppCompatActivity() {
         binding.btnProceedFinalDecision.visibility = if (isClaim && isDecisionPending) View.VISIBLE else View.GONE
         binding.btnPdfIcon.visibility = if (case.documents.isNotEmpty()) View.VISIBLE else View.GONE
     }
+}
+
+/** The assignment alone is not the examination status. Show the completed report
+ * and the Camp decision once they exist, so review rows cannot look stale. */
+private fun WorkflowCaseDto.veterinaryExaminationStatus(): String = when (status.uppercase()) {
+    "CAMP_REVIEW_APPROVED", "CLAIM_APPROVED", "CLAIM_PAID" -> "Approved"
+    "VET_REPORT_SUBMITTED", "ENROLLMENT_VET_REPORT_SUBMITTED" -> "Submitted"
+    "VET_EDIT_REQUESTED" -> "Edit requested"
+    "VET_EDIT_APPROVED" -> "Revision approved"
+    "CAMP_REVIEW_REJECTED", "CLAIM_CORRECTION_REQUIRED" -> "Correction required"
+    else -> if (assignedVetName.isNullOrBlank()) "Not assigned" else "Assigned"
 }

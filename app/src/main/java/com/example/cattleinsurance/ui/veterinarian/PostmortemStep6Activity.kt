@@ -2,6 +2,7 @@ package com.example.cattleinsurance.ui.veterinarian
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -20,6 +21,11 @@ import com.example.cattleinsurance.utils.LocaleHelper
 import com.example.cattleinsurance.utils.NavigationUtils
 import com.example.cattleinsurance.utils.PdfHelper
 import kotlinx.coroutines.launch
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 
 class PostmortemStep6Activity : AppCompatActivity() {
 
@@ -99,15 +105,38 @@ class PostmortemStep6Activity : AppCompatActivity() {
             }
             btnSubmitReport.isEnabled = false
             lifecycleScope.launch {
+                // Evidence must live with the canonical workflow case, not only in the
+                // Vet's local draft. Camp In-charge and Senior Officer review the exact
+                // same server-side packet, including signatures and the final PDF.
+                val reportFile = runCatching {
+                    PdfHelper.createPostmortemReport(this@PostmortemStep6Activity, draft)
+                }.getOrNull()
+                if (reportFile == null || !reportFile.exists()) {
+                    btnSubmitReport.isEnabled = true
+                    android.widget.Toast.makeText(
+                        this@PostmortemStep6Activity,
+                        "Could not generate the signed postmortem report. Please try again.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+
+                val uploadError = uploadSubmissionEvidence(workId, draft, reportFile)
+                if (uploadError != null) {
+                    btnSubmitReport.isEnabled = true
+                    android.widget.Toast.makeText(
+                        this@PostmortemStep6Activity,
+                        "Evidence was not submitted: $uploadError",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+
                 when (val result = ServiceLocator.getWorkflowRepository().action(
                     workId,
                     WorkflowActionRequest(action = "SUBMIT_VET_REPORT", note = "Postmortem submitted — pending Camp In-charge review.", result = JsonParser.parseString(Gson().toJson(draft)).asJsonObject)
                 )) {
                     is Resource.Success -> {
-                        // Generate the local review copy from the exact draft the Vet signed.
-                        // It includes the owner and Vet signature PNGs, rather than opening
-                        // the old generic sample report.
-                        val reportPath = runCatching { PdfHelper.createPostmortemReport(this@PostmortemStep6Activity, draft).absolutePath }.getOrNull()
                         // Keep the signed local draft until the report reaches its
                         // final decision. If Camp authorizes a controlled edit, the
                         // Vet resumes the approved section with all prior evidence
@@ -116,7 +145,7 @@ class PostmortemStep6Activity : AppCompatActivity() {
                         val intent = Intent(this@PostmortemStep6Activity, PostmortemSuccessActivity::class.java).apply {
                             putExtra("WORK_ID", workId)
                             putExtra("FARMER_NAME", farmerName)
-                            putExtra("POSTMORTEM_PDF_PATH", reportPath)
+                            putExtra("POSTMORTEM_PDF_PATH", reportFile.absolutePath)
                         }
                         startActivity(intent)
                         finish()
@@ -128,6 +157,73 @@ class PostmortemStep6Activity : AppCompatActivity() {
                     Resource.Loading -> Unit
                 }
             }
+        }
+    }
+
+    /**
+     * Upload every submitted artefact under an explicit filename. The filenames are
+     * deliberately meaningful because they are used by Camp and Senior Officer to
+     * identify evidence without opening each file blindly.
+     */
+    private suspend fun uploadSubmissionEvidence(
+        workId: String,
+        draft: PostmortemDraft,
+        reportFile: File
+    ): String? {
+        val uploads = listOf(
+            "postmortem_ear_tag_verification" to draft.earTagPhotoUri,
+            "postmortem_carcass_evidence" to draft.carcassPhotoUri,
+            "postmortem_muzzle_verification" to draft.muzzlePhotoUri,
+            "postmortem_examination_evidence" to draft.certificatePhotoUri,
+            "postmortem_finding" to draft.postmortemFindingPhotoUri,
+            "postmortem_additional_supporting_document" to draft.additionalDocUri,
+            "postmortem_owner_signature" to draft.ownerSignatureUri,
+            "postmortem_veterinarian_signature" to draft.vetSignatureUri
+        )
+
+        for ((label, uriString) in uploads) {
+            if (uriString.isNullOrBlank()) continue
+            uploadEvidenceFile(workId, label, uriString)?.let { return it }
+        }
+        return uploadEvidenceFile(workId, "postmortem_signed_veterinary_report", reportFile.absolutePath)
+    }
+
+    private suspend fun uploadEvidenceFile(workId: String, label: String, source: String): String? {
+        var cacheFile: File? = null
+        return try {
+            val sourceFile = File(source)
+            val uploadFile: File
+            val mime: String
+            if (sourceFile.exists() && sourceFile.isFile) {
+                uploadFile = sourceFile
+                mime = if (sourceFile.extension.equals("pdf", ignoreCase = true)) "application/pdf" else "image/jpeg"
+            } else {
+                val uri = Uri.parse(source)
+                mime = contentResolver.getType(uri) ?: "image/jpeg"
+                val suffix = if (mime == "application/pdf") "pdf" else "jpg"
+                cacheFile = File(cacheDir, "${label}_${System.currentTimeMillis()}.$suffix")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    cacheFile.outputStream().use(input::copyTo)
+                } ?: return "$label could not be read"
+                uploadFile = cacheFile
+            }
+            val part = MultipartBody.Part.createFormData(
+                "evidence_file",
+                "${label}.${if (mime == "application/pdf") "pdf" else "jpg"}",
+                uploadFile.asRequestBody(mime.toMediaTypeOrNull())
+            )
+            when (val result = ServiceLocator.getWorkflowRepository().uploadEvidence(
+                workId.toRequestBody("text/plain".toMediaTypeOrNull()),
+                part
+            )) {
+                is Resource.Success -> null
+                is Resource.Error -> "$label (${result.message})"
+                Resource.Loading -> "$label is still uploading"
+            }
+        } catch (_: Exception) {
+            "$label could not be uploaded"
+        } finally {
+            cacheFile?.delete()
         }
     }
 }

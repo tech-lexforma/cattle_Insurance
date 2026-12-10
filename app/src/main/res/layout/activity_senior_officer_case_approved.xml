@@ -210,6 +210,29 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:text="Approved claim amount"
+                            android:textColor="@color/grayText"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvApprovedAmount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:text="Not recorded"
+                            android:textColor="@color/darkText"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </RelativeLayout>
+
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
                             android:text="Decided by"
                             android:textColor="@color/grayText"
                             android:textSize="13sp" />
@@ -269,6 +292,7 @@
 
             <!-- Farmer Notification Card -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardFarmerNotification"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"

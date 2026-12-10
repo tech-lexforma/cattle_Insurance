@@ -174,7 +174,7 @@ class AssignerWorkDetailsActivity : AppCompatActivity() {
                                 if (!detail.dueDate.isNullOrEmpty()) {
                                     tvVisitDue.text = detail.dueDate
                                 } else {
-                                    tvVisitDue.text = intent.getStringExtra("SCHEDULED_VISIT") ?: "-"
+                                    tvVisitDue.text = "Not scheduled"
                                 }
 
                                 updateAssignmentVisibility(detail.assignedVet, detail.fieldAgent)
@@ -212,8 +212,17 @@ class AssignerWorkDetailsActivity : AppCompatActivity() {
         }
 
         btnContactVet.setOnClickListener {
+            val phone = when {
+                tvAssignedVet.text.toString().isNotBlank() && tvAssignedVet.text.toString() != "-" ->
+                    intent.getStringExtra("ASSIGNED_VET_PHONE")
+                else -> intent.getStringExtra("FIELD_AGENT_PHONE")
+            }?.trim().orEmpty()
+            if (phone.isBlank()) {
+                Toast.makeText(this, "Assigned personnel contact is not recorded.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             val intent = Intent(Intent.ACTION_DIAL).apply {
-                data = Uri.parse("tel:+919876543210")
+                data = Uri.parse("tel:$phone")
             }
             startActivity(intent)
         }

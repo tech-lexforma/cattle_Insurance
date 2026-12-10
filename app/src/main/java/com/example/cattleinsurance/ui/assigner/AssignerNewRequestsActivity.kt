@@ -5,6 +5,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
+import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -28,6 +30,8 @@ class AssignerNewRequestsActivity : AppCompatActivity() {
 
     private lateinit var rvAssignerRequests: RecyclerView
     private lateinit var ivCalendarHistory: ImageView
+    private lateinit var layoutEmptyRequests: LinearLayout
+    private lateinit var btnViewAssignedWork: Button
     private lateinit var requestsAdapter: AssignerRequestsAdapter
 
     private val viewModel: AssignerViewModel by viewModels()
@@ -61,11 +65,18 @@ class AssignerNewRequestsActivity : AppCompatActivity() {
     private fun initializeViews() {
         rvAssignerRequests = findViewById(R.id.rvAssignerRequests)
         ivCalendarHistory = findViewById(R.id.ivCalendarHistory)
+        layoutEmptyRequests = findViewById(R.id.layoutEmptyRequests)
+        btnViewAssignedWork = findViewById(R.id.btnViewAssignedWork)
 
         ivCalendarHistory.setOnClickListener {
             DateFilterDialog(this) { _, _, _, _ ->
                 Toast.makeText(this, "Filter applied for selected date range", Toast.LENGTH_SHORT).show()
             }.show()
+        }
+        btnViewAssignedWork.setOnClickListener {
+            startActivity(Intent(this, AssignerWorksActivity::class.java).apply {
+                putExtra("INITIAL_TAB", "Assigned")
+            })
         }
     }
 
@@ -99,13 +110,14 @@ class AssignerNewRequestsActivity : AppCompatActivity() {
                         }
                         is Resource.Success -> {
                             val list = resource.data.data ?: emptyList()
-                            if (list.isEmpty()) {
-                                Toast.makeText(this@AssignerNewRequestsActivity, "No requests found", Toast.LENGTH_SHORT).show()
-                            }
                             requestsAdapter.updateData(list)
+                            layoutEmptyRequests.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+                            rvAssignerRequests.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
                         }
                         is Resource.Error -> {
                             Toast.makeText(this@AssignerNewRequestsActivity, resource.message, Toast.LENGTH_SHORT).show()
+                            layoutEmptyRequests.visibility = View.GONE
+                            rvAssignerRequests.visibility = View.VISIBLE
                         }
                     }
                 }

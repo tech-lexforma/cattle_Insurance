@@ -8,6 +8,7 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.util.Log
 import android.widget.ImageView
+import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -21,6 +22,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.cattleinsurance.R
 import com.example.cattleinsurance.model.PersonnelDto
 import com.example.cattleinsurance.model.Resource
+import com.example.cattleinsurance.model.WorkflowActionRequest
+import com.example.cattleinsurance.di.ServiceLocator
 import com.example.cattleinsurance.utils.BottomTab
 import com.example.cattleinsurance.utils.LocaleHelper
 import com.example.cattleinsurance.utils.NavigationUtils
@@ -42,12 +45,14 @@ class AssignPersonnelActivity : AppCompatActivity() {
     private lateinit var chipVeterinarians: TextView
     private lateinit var chipExtendedAgents: TextView
     private lateinit var rvPersonnelList: RecyclerView
+    private lateinit var btnAssignSelected: Button
 
     private lateinit var personnelAdapter: PersonnelAdapter
     private val viewModel: AssignerViewModel by viewModels()
 
     private var requestId: String = ""
     private var requestStatus: String = ""
+    private var isPostmortemClaim: Boolean = false
     private var selectedPersonnelId: String? = null
     private var selectedPersonnelName: String = "Selected Personnel"
     private var selectedPersonnelRole: String = "Veterinarian"
@@ -70,6 +75,7 @@ class AssignPersonnelActivity : AppCompatActivity() {
 
         requestId = intent.getStringExtra("REQUEST_ID") ?: ""
         requestStatus = intent.getStringExtra("STATUS") ?: ""
+        isPostmortemClaim = intent.getStringExtra("CASE_TYPE").equals("CLAIM", ignoreCase = true)
 
         initializeViews()
         populateSummaryData()
@@ -78,7 +84,7 @@ class AssignPersonnelActivity : AppCompatActivity() {
         setupClickListeners()
         observePersonnelState()
 
-        val roleFilter = intent.getStringExtra("ROLE_FILTER") ?: "all"
+        val roleFilter = if (isPostmortemClaim) "vets" else (intent.getStringExtra("ROLE_FILTER") ?: "all")
         if (roleFilter != "all") {
             applyFilter(roleFilter)
         }
@@ -102,7 +108,9 @@ class AssignPersonnelActivity : AppCompatActivity() {
         chipVeterinarians = findViewById(R.id.chipVeterinarians)
         chipExtendedAgents = findViewById(R.id.chipExtendedAgents)
         rvPersonnelList = findViewById(R.id.rvPersonnelList)
+        btnAssignSelected = findViewById(R.id.btnAssignSelected)
         tvScheduledValue.text = "Select a future visit date and time"
+        updateAssignButton()
     }
 
     private fun populateSummaryData() {
@@ -120,7 +128,7 @@ class AssignPersonnelActivity : AppCompatActivity() {
             selectedPersonnelName = selectedPerson.name
             val roleStr = selectedPerson.role?.lowercase() ?: ""
             selectedPersonnelRole = if (roleStr.contains("vet")) "Veterinarian" else "Extended Agent"
-            confirmAssignment(selectedPerson)
+            updateAssignButton()
         }
         rvPersonnelList.layoutManager = LinearLayoutManager(this)
         rvPersonnelList.adapter = personnelAdapter
@@ -130,10 +138,15 @@ class AssignPersonnelActivity : AppCompatActivity() {
         chipAllPersonnel.setOnClickListener { applyFilter("all") }
         chipVeterinarians.setOnClickListener { applyFilter("vets") }
         chipExtendedAgents.setOnClickListener { applyFilter("agents") }
+        if (isPostmortemClaim) {
+            chipAllPersonnel.visibility = android.view.View.GONE
+            chipExtendedAgents.visibility = android.view.View.GONE
+            chipVeterinarians.text = "Veterinarians"
+        }
     }
 
     private fun applyFilter(filterKey: String) {
-        selectedFilterKey = filterKey
+        selectedFilterKey = if (isPostmortemClaim) "vets" else filterKey
 
         val chips = mapOf(
             "all" to chipAllPersonnel,
@@ -144,7 +157,7 @@ class AssignPersonnelActivity : AppCompatActivity() {
         val paddingHorizontal = (16 * resources.displayMetrics.density).toInt()
 
         chips.forEach { (key, chip) ->
-            if (key == filterKey) {
+            if (key == selectedFilterKey) {
                 chip.setBackgroundResource(R.drawable.bg_chip_active)
                 chip.setTextColor(Color.WHITE)
             } else {
@@ -172,6 +185,7 @@ class AssignPersonnelActivity : AppCompatActivity() {
 
         // Selection is intentionally retained only after an explicit card tap.
         if (personnelAdapter.getSelectedPersonnel() == null) selectedPersonnelId = null
+        updateAssignButton()
 
         // Safe Diagnostic Logging
         val vetCount = allPersonnelList.count { it.role?.lowercase()?.contains("vet") == true }
@@ -196,6 +210,14 @@ class AssignPersonnelActivity : AppCompatActivity() {
         cardVisitSchedule.setOnClickListener { openPicker() }
         ivCalendarHistory.setOnClickListener { openPicker() }
         tvScheduledValue.setOnClickListener { openPicker() }
+        btnAssignSelected.setOnClickListener {
+            val selected = personnelAdapter.getSelectedPersonnel()
+            if (selected == null) {
+                Toast.makeText(this, "Select a veterinarian first.", Toast.LENGTH_SHORT).show()
+            } else {
+                confirmAssignment(selected)
+            }
+        }
 
     }
 
@@ -216,11 +238,11 @@ class AssignPersonnelActivity : AppCompatActivity() {
                 .setPositiveButton("Assign") { dialog, _ ->
                     dialog.dismiss()
                     if (requestId.isNotBlank()) {
-                        // The Assigner API owns assignment for both the older
-                        // REQ-* rows and canonical workflow UUIDs. Keeping one
-                        // route prevents the UI queue and assignment mutation
-                        // from using competing backend contracts.
-                        viewModel.assignPersonnel(requestId, selectedPerson.userId, scheduledAt)
+                        if (isWorkflowCaseId(requestId)) {
+                            assignLiveWorkflow(selectedPerson.userId)
+                        } else {
+                            viewModel.assignPersonnel(requestId, selectedPerson.userId, scheduledAt)
+                        }
                     } else {
                         Toast.makeText(this, "A live workflow case is required before assignment.", Toast.LENGTH_LONG).show()
                     }
@@ -325,6 +347,39 @@ class AssignPersonnelActivity : AppCompatActivity() {
         finish()
     }
 
+    /** Canonical claims/service cases must use the workflow edge action. The
+     * older Assigner endpoint rejects CLAIM rows even when it lists them. */
+    private fun assignLiveWorkflow(personnelId: String) {
+        btnAssignSelected.isEnabled = false
+        lifecycleScope.launch {
+            when (val result = ServiceLocator.getWorkflowRepository().action(
+                requestId,
+                WorkflowActionRequest(
+                    action = "ASSIGN",
+                    assigneeId = personnelId,
+                    scheduledAt = scheduledAt
+                )
+            )) {
+                is Resource.Success -> {
+                    Toast.makeText(this@AssignPersonnelActivity, "Veterinarian assigned successfully.", Toast.LENGTH_LONG).show()
+                    startActivity(Intent(this@AssignPersonnelActivity, AssignerRequestDetailActivity::class.java).apply {
+                        putExtra("REQUEST_ID", requestId)
+                        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    })
+                    finish()
+                }
+                is Resource.Error -> {
+                    btnAssignSelected.isEnabled = true
+                    Toast.makeText(this@AssignPersonnelActivity, result.message, Toast.LENGTH_LONG).show()
+                }
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    private fun isWorkflowCaseId(value: String): Boolean =
+        value.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))
+
     private fun pickVisitSchedule() {
         val calendar = Calendar.getInstance()
         DatePickerDialog(this, { _, year, month, day ->
@@ -342,7 +397,22 @@ class AssignPersonnelActivity : AppCompatActivity() {
                 scheduledAt = isoFormat.format(selectedCal.time)
                 scheduledLabel = com.example.cattleinsurance.utils.DateTimeUtils.formatToIst(scheduledAt)
                 tvScheduledValue.text = scheduledLabel
+                updateAssignButton()
             }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), false).show()
         }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    private fun updateAssignButton() {
+        if (!::btnAssignSelected.isInitialized) return
+        val ready = ::personnelAdapter.isInitialized && !scheduledAt.isNullOrBlank() && personnelAdapter.getSelectedPersonnel() != null
+        btnAssignSelected.isEnabled = ready
+        btnAssignSelected.alpha = if (ready) 1f else 0.55f
+        btnAssignSelected.text = if (ready) {
+            if (isPostmortemClaim) "Assign veterinarian" else "Assign personnel"
+        } else if (isPostmortemClaim) {
+            "Select veterinarian and visit schedule"
+        } else {
+            "Select personnel and visit schedule"
+        }
     }
 }

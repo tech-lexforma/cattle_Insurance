@@ -128,7 +128,10 @@ class ClaimsActivity : AppCompatActivity() {
     private fun fetchFarmerClaims() {
         progressBar.visibility = View.VISIBLE
         lifecycleScope.launch {
-            when (val result = com.example.cattleinsurance.di.ServiceLocator.getWorkflowRepository().mappedQueue("all")) {
+            // Farmers only need their own case history. `mine` is the
+            // supported live queue and avoids requesting an organisation-wide
+            // queue from the workflow function.
+            when (val result = com.example.cattleinsurance.di.ServiceLocator.getWorkflowRepository().mappedQueue("mine")) {
                 is Resource.Success -> {
                     allClaimsList.clear()
                     allClaimsList.addAll(result.data.filter { it.caseType == "CLAIM" }.map { it.toClaimModel() })
@@ -263,10 +266,17 @@ class ClaimsActivity : AppCompatActivity() {
 }
 
 private fun WorkflowCaseDto.toClaimModel(): ClaimModel {
+    val approvedAmount = approvedAmount ?: claimAmount
+    // A Senior Officer decision is an approval. Do not label it "Paid" unless
+    // the workflow explicitly supplies a paid settlement status.
+    // The backend's payment status is authoritative for the state badge and
+    // summary count. A missing amount is displayed separately as unrecorded;
+    // it must never be fabricated as a ₹0 payment.
+    val isPaymentConfirmed = paymentStatus.equals("PAID", ignoreCase = true)
     val mapped = when {
-        status == "CLAIM_PAID" -> ClaimStatus.PAID
+        status == "CLAIM_PAID" && isPaymentConfirmed -> ClaimStatus.PAID
         status == "CLAIM_REJECTED" -> ClaimStatus.REJECTED
-        status == "CLAIM_APPROVED" -> ClaimStatus.APPROVED
+        status == "CLAIM_APPROVED" || status == "CLAIM_PAID" -> ClaimStatus.APPROVED
         else -> ClaimStatus.REVIEW
     }
     val customerStatus = when (mapped) {
@@ -275,15 +285,28 @@ private fun WorkflowCaseDto.toClaimModel(): ClaimModel {
         ClaimStatus.APPROVED -> "Approved"
         else -> "In review"
     }
+    val decisionAt = approvedAt ?: finalDecisionAt ?: updatedAt ?: createdAt
+    val decisionTitle = when (mapped) {
+        ClaimStatus.PAID -> "Payment completed"
+        ClaimStatus.APPROVED -> "Senior Officer approved"
+        ClaimStatus.REJECTED -> "Claim declined"
+        else -> customerStatus
+    }
+    val amountDisplay = when {
+        approvedAmount != null && approvedAmount > 0 -> String.format(java.util.Locale.ENGLISH, "₹%,.0f", approvedAmount)
+        mapped == ClaimStatus.APPROVED -> "Amount pending record"
+        mapped == ClaimStatus.PAID -> "Paid amount not recorded"
+        else -> "Amount pending decision"
+    }
     return ClaimModel(
         claimId = id,
         farmerName = farmerName ?: farmerCode ?: "Not recorded",
-        amount = "Amount pending decision",
+        amount = amountDisplay,
         status = mapped,
         statusLabel = customerStatus,
         dateSubmitted = DateTimeUtils.formatToIst(createdAt),
         animalId = animalTagNumber ?: animalId,
         description = notes.orEmpty(),
-        timelineSteps = listOf(TimelineStepModel(customerStatus, DateTimeUtils.formatToIst(createdAt)))
+        timelineSteps = listOf(TimelineStepModel(decisionTitle, DateTimeUtils.formatToIst(decisionAt)))
     )
 }

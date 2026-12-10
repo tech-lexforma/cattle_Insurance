@@ -87,17 +87,20 @@ class PostmortemStep2Activity : AppCompatActivity() {
                 is Resource.Success -> {
                     val claim = result.data
                     tvFarmerName.text = claim.farmerName.orEmpty().ifBlank { tvFarmerName.text.toString() }
+                    val reporter = claim.farmerName.orEmpty().ifBlank { "Owner" }
                     findViewById<android.widget.EditText>(R.id.etReportedDeathDateTime).apply {
                         setText(DateTimeUtils.formatToIst(claim.createdAt))
                         isEnabled = false
                     }
                     findViewById<android.widget.EditText>(R.id.etReportedBy).apply {
-                        val reporter = claim.farmerName.orEmpty().ifBlank { "Owner" }
                         setText("$reporter (Owner)")
                         isEnabled = false
-                        findViewById<TextView>(R.id.tvHistorySource).text =
-                            "History recorded from $reporter and distinguished from my examination findings."
                     }
+                    // This view belongs to the activity, not the EditText above.
+                    // Looking it up inside EditText.apply() searches only that child
+                    // view and caused a null-pointer crash while opening step 2.
+                    findViewById<TextView>(R.id.tvHistorySource)?.text =
+                        "History recorded from $reporter and distinguished from my examination findings."
                     // The claim contract does not yet provide a separate
                     // last-seen-alive timestamp. Do not invent one for a demo.
                     val lastSeen = findViewById<android.widget.EditText>(R.id.etLastSeenAlive)

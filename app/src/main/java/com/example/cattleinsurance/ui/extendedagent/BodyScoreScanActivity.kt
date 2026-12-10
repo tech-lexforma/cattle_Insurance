@@ -49,6 +49,7 @@ class BodyScoreScanActivity : AppCompatActivity() {
     private lateinit var tvSelectedScoreNum: TextView
     private lateinit var tvScoreConditionTitle: TextView
     private lateinit var tvBcsDetectionTypeSubtitle: TextView
+    private lateinit var layoutBcsResult: View
 
     private lateinit var btnScore1: TextView
     private lateinit var btnScore2: TextView
@@ -107,7 +108,9 @@ class BodyScoreScanActivity : AppCompatActivity() {
                     breed = draft.breed,
                     isMuzzleCaptured = draft.isMuzzleCaptured,
                     muzzleId = draft.muzzleId ?: enrollmentData.muzzleId,
-                    bodyScore = (draft.bodyScore ?: 3.5).toFloat(),
+                    // Never invent a default BCS. A field worker must select
+                    // the observed score before it can influence valuation.
+                    bodyScore = (draft.bodyScore ?: 0.0).toFloat(),
                     isBcsSaved = draft.isBcsSaved
                 )
             }
@@ -138,6 +141,7 @@ class BodyScoreScanActivity : AppCompatActivity() {
         tvSelectedScoreNum = findViewById(R.id.tvSelectedScoreNum)
         tvScoreConditionTitle = findViewById(R.id.tvScoreConditionTitle)
         tvBcsDetectionTypeSubtitle = findViewById(R.id.tvBcsDetectionTypeSubtitle)
+        layoutBcsResult = findViewById(R.id.layoutBcsResult)
 
         btnScore1 = findViewById(R.id.btnScore1)
         btnScore2 = findViewById(R.id.btnScore2)
@@ -162,15 +166,31 @@ class BodyScoreScanActivity : AppCompatActivity() {
 
     private fun updateScoreUi(score: Float, isAiDetected: Boolean = false) {
         enrollmentData.bodyScore = score
+        if (score !in 1f..5f) {
+            tvSelectedScoreNum.text = "—"
+            tvScoreConditionTitle.text = "Select observed condition"
+            tvScoreConditionTitle.setTextColor(Color.parseColor("#8C7365"))
+            tvBcsDetectionTypeSubtitle.text = "Manual selection required • scale 1 to 5"
+            listOf(btnScore1, btnScore2, btnScore3, btnScore4, btnScore5).forEach {
+                it.setBackgroundResource(R.drawable.bg_circle_gray)
+                it.backgroundTintList = null
+                it.setTextColor(Color.parseColor("#8C7365"))
+            }
+            return
+        }
         val scoreInt = score.toInt()
         tvSelectedScoreNum.text = if (score == scoreInt.toFloat()) "$scoreInt" else "$score"
 
         val (title, colorHex) = when {
-            score <= 1.5f -> "Thin condition" to "#D97706"
-            score <= 2.5f -> "Lean condition" to "#D97706"
-            score <= 3.5f -> "Moderate condition" to "#16A34A"
-            score <= 4.5f -> "Fleshy condition" to "#16A34A"
-            else -> "Over-conditioned" to "#D97706"
+            score <= 1f -> "1 — Emaciated" to "#DC2626"
+            score <= 1.5f -> "1.5 — Very thin" to "#D97706"
+            score <= 2f -> "2 — Thin" to "#D97706"
+            score <= 2.5f -> "2.5 — Lean" to "#D97706"
+            score <= 3f -> "3 — Moderate / target" to "#16A34A"
+            score <= 3.5f -> "3.5 — Good" to "#16A34A"
+            score <= 4f -> "4 — Fleshy" to "#D97706"
+            score <= 4.5f -> "4.5 — Over-conditioned" to "#D97706"
+            else -> "5 — Obese" to "#DC2626"
         }
 
         tvScoreConditionTitle.text = title
@@ -189,7 +209,7 @@ class BodyScoreScanActivity : AppCompatActivity() {
         val scoreBtns = listOf(btnScore1, btnScore2, btnScore3, btnScore4, btnScore5)
         scoreBtns.forEachIndexed { index, tv ->
             val num = index + 1
-            if (num == scoreInt) {
+            if (score == num.toFloat()) {
                 tv.setBackgroundResource(R.drawable.bg_circle_blue)
                 tv.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#C85A32"))
                 tv.setTextColor(Color.WHITE)
@@ -236,8 +256,13 @@ class BodyScoreScanActivity : AppCompatActivity() {
         btnScore3.setOnClickListener { updateScoreUi(3.0f, isAiDetected = false) }
         btnScore4.setOnClickListener { updateScoreUi(4.0f, isAiDetected = false) }
         btnScore5.setOnClickListener { updateScoreUi(5.0f, isAiDetected = false) }
+        layoutBcsResult.setOnClickListener { showPreciseScorePicker() }
 
         btnSaveAndContinue.setOnClickListener {
+            if (enrollmentData.bodyScore !in 1f..5f) {
+                Toast.makeText(this, "Select the observed body condition score before continuing.", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
             enrollmentData.isBcsSaved = true
 
             // Persist in FarmerEnrollmentDraft
@@ -254,6 +279,12 @@ class BodyScoreScanActivity : AppCompatActivity() {
             draft.bodyScore = enrollmentData.bodyScore.toDouble()
             draft.bcsStepStatus = "COMPLETED"
             draft.bcsTimestamp = timeStr
+            // A changed observation invalidates any earlier valuation. The
+            // amount screen will calculate a fresh suggestion from this score;
+            // the agent may then enter and confirm a new manual final amount.
+            draft.confirmedInsuredAmount = null
+            draft.estimatedPremium = null
+            draft.insuredAmountStatus = "PENDING_RECALCULATION"
             val json = com.google.gson.Gson().toJson(draft)
             sessionMgr.saveEnrollmentDraft(targetTaskId, json)
             if (draft.farmerId.isNotBlank() && draft.earTagNumber.isNotBlank()) {
@@ -281,5 +312,22 @@ class BodyScoreScanActivity : AppCompatActivity() {
                 startActivity(intent)
             }
         }
+    }
+
+    private fun showPreciseScorePicker() {
+        val scores = floatArrayOf(1f, 1.5f, 2f, 2.5f, 3f, 3.5f, 4f, 4.5f, 5f)
+        val labels = arrayOf(
+            "1.0 — Emaciated", "1.5 — Very thin", "2.0 — Thin",
+            "2.5 — Lean", "3.0 — Moderate / target", "3.5 — Good",
+            "4.0 — Fleshy", "4.5 — Over-conditioned", "5.0 — Obese"
+        )
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Select body condition score")
+            .setSingleChoiceItems(labels, scores.indexOfFirst { it == enrollmentData.bodyScore }) { dialog, which ->
+                updateScoreUi(scores[which], isAiDetected = false)
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 }

@@ -18,11 +18,13 @@ import com.example.cattleinsurance.utils.BottomTab
 import com.example.cattleinsurance.utils.LocaleHelper
 import com.example.cattleinsurance.utils.NavigationUtils
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class SeniorOfficerFinalDecisionActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySeniorOfficerFinalDecisionBinding
     private var caseId: String = "CASE-24521"
+    private var maximumClaimAmount: Double? = null
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLanguageContext(newBase))
@@ -41,6 +43,7 @@ class SeniorOfficerFinalDecisionActivity : AppCompatActivity() {
 
         setupSpinners()
         setupClickListeners()
+        loadLiveCase()
     }
 
     private fun setupSpinners() {
@@ -97,16 +100,33 @@ class SeniorOfficerFinalDecisionActivity : AppCompatActivity() {
                 Toast.makeText(this, "Please enter final remarks", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+            val approvedAmount = binding.etApprovedAmount.text.toString()
+                .replace(",", "")
+                .trim()
+                .toDoubleOrNull()
+            if (approvedAmount == null || approvedAmount <= 0) {
+                Toast.makeText(this, "Enter a valid approved claim amount.", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            if (maximumClaimAmount != null && approvedAmount > maximumClaimAmount!!) {
+                Toast.makeText(this, "Approved amount cannot exceed the insured amount.", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
 
             AlertDialog.Builder(this)
                 .setTitle("Confirm Approval")
                 .setMessage("Are you sure you want to approve this claim? The Farmer app will receive the updated claim status on refresh.")
                 .setPositiveButton("Approve Claim") { _, _ ->
                     lifecycleScope.launch {
-                        when (val result = ServiceLocator.getWorkflowRepository().action(caseId, WorkflowActionRequest(action = "SENIOR_APPROVE", note = remarks))) {
+                        when (val result = ServiceLocator.getWorkflowRepository().action(caseId, WorkflowActionRequest(
+                            action = "SENIOR_APPROVE", note = remarks, amount = approvedAmount
+                        ))) {
                             is Resource.Success -> {
                                 startActivity(Intent(this@SeniorOfficerFinalDecisionActivity, SeniorOfficerCaseApprovedActivity::class.java).apply {
                                     putExtra("CASE_ID", caseId)
+                                    putExtra("FINAL_REMARKS", remarks)
+                                    putExtra("DECIDED_AT", System.currentTimeMillis())
+                                    putExtra("APPROVED_AMOUNT", approvedAmount)
                                 })
                                 finish()
                             }
@@ -114,6 +134,7 @@ class SeniorOfficerFinalDecisionActivity : AppCompatActivity() {
                             Resource.Loading -> Unit
                         }
                     }
+
                 }
                 .setNegativeButton("Cancel", null)
                 .show()
@@ -131,4 +152,30 @@ class SeniorOfficerFinalDecisionActivity : AppCompatActivity() {
         }
     }
 
+    private fun loadLiveCase() = lifecycleScope.launch {
+        when (val result = ServiceLocator.getWorkflowRepository().case(caseId)) {
+            is Resource.Success -> {
+                val case = result.data
+                maximumClaimAmount = case.policy?.sumInsured
+                binding.tvCaseTitle.text = "${case.caseNumber} · ${case.farmerName ?: "Farmer"}"
+                binding.tvCaseSub.text = "${case.requestPurpose.toReadableClaimType()} • Ear tag ${case.animalTagNumber ?: "Not recorded"}"
+                binding.tvCampName.text = case.farmerVillageName ?: "Not recorded"
+                binding.tvSocietyName.text = case.farmerMpcsName ?: "Not recorded"
+                maximumClaimAmount?.let { amount ->
+                    binding.etApprovedAmount.setText(amount.toLong().toString())
+                    binding.tvApprovedAmountHint.text = "Insured amount: ${formatRupees(amount)}. You may approve a lower amount; payment is handled separately."
+                }
+            }
+            is Resource.Error -> Toast.makeText(this@SeniorOfficerFinalDecisionActivity, result.message, Toast.LENGTH_LONG).show()
+            Resource.Loading -> Unit
+        }
+    }
+
 }
+
+private fun String?.toReadableClaimType(): String = when (this?.lowercase()) {
+    "death_postmortem_claim" -> "Death / postmortem claim"
+    else -> "Insurance claim"
+}
+
+private fun formatRupees(amount: Double): String = String.format(Locale.ENGLISH, "₹%,.0f", amount)

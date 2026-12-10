@@ -43,6 +43,7 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
 
     private val allCattleList = mutableListOf<AnimalModel>()
     private var selectedCattleTag: String = ""
+    private var selectedCattleId: String = ""
     private var selectedCattleSpecies: String = ""
     private var selectedCattleCard: MaterialCardView? = null
 
@@ -76,6 +77,7 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
             val intent = Intent(this, RaiseRequestStep2Activity::class.java).apply {
                 putExtra("HAS_ANIMALS", true)
                 putExtra("SELECTED_CATTLE_TAG", selectedCattleTag)
+                putExtra("SELECTED_CATTLE_ID", selectedCattleId)
                 putExtra("SELECTED_CATTLE_SPECIES", selectedCattleSpecies)
             }
             startActivity(intent)
@@ -101,7 +103,11 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
 
         if (farmerCode.isNullOrEmpty()) {
             allCattleList.clear()
-            layoutCattleContainer.visibility = View.GONE
+            // A newly registered farmer may not yet have a farmer code or an
+            // existing animal. Keep the new-cattle card visible so enrollment
+            // can start from scratch instead of showing an empty dead end.
+            layoutCattleContainer.visibility = View.VISIBLE
+            renderCattleList(emptyList())
             return
         }
 
@@ -121,10 +127,19 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
                             allCattleList.addAll(animals)
                             layoutCattleContainer.visibility = View.VISIBLE
                             renderCattleList(allCattleList)
-                        } else renderCattleList(emptyList())
+                        } else {
+                            // A valid farmer profile with no animals is the
+                            // normal first-registration path.
+                            layoutCattleContainer.visibility = View.VISIBLE
+                            renderCattleList(emptyList())
+                        }
                     } else {
                         allCattleList.clear()
-                        layoutCattleContainer.visibility = View.GONE
+                        // Never turn a failed/stale list lookup into a dead
+                        // end. The farmer can still register newly bought
+                        // cattle, and the field worker will complete tagging.
+                        layoutCattleContainer.visibility = View.VISIBLE
+                        renderCattleList(emptyList())
                     }
                 }
             } catch (e: Exception) {
@@ -160,7 +175,7 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
         newCattleCard.findViewById<TextView>(R.id.tvCattleSpeciesAge).text = "Tagging and insurance will be completed by an Extension Agent"
         newCattleCard.findViewById<TextView>(R.id.tvStatusBadge).text = "New"
         newCattleCard.setOnClickListener {
-            selectCattleCard(NEW_CATTLE_TAG, "New cattle — tag pending", newCattleCard)
+            selectCattleCard(NEW_CATTLE_TAG, "", "New cattle — tag pending", newCattleCard)
         }
         layoutCattleContainer.addView(newCattleCard)
 
@@ -175,20 +190,21 @@ class RaiseRequestStep1Activity : AppCompatActivity() {
             tvStatusBadge.text = animal.statusLabel
 
             cardView.setOnClickListener {
-                selectCattleCard(animal.tagNumber, animal.speciesAndAge, cardView)
+                selectCattleCard(animal.tagNumber, animal.backendId, animal.speciesAndAge, cardView)
             }
 
             layoutCattleContainer.addView(cardView)
 
             if (index == 0) {
-                selectCattleCard(animal.tagNumber, animal.speciesAndAge, cardView)
+                selectCattleCard(animal.tagNumber, animal.backendId, animal.speciesAndAge, cardView)
             }
         }
-        if (list.isEmpty()) selectCattleCard(NEW_CATTLE_TAG, "New cattle — tag pending", newCattleCard)
+        if (list.isEmpty()) selectCattleCard(NEW_CATTLE_TAG, "", "New cattle — tag pending", newCattleCard)
     }
 
-    private fun selectCattleCard(tag: String, species: String, card: MaterialCardView) {
+    private fun selectCattleCard(tag: String, backendId: String, species: String, card: MaterialCardView) {
         selectedCattleTag = tag
+        selectedCattleId = backendId
         selectedCattleSpecies = species
 
         selectedCattleCard?.apply {

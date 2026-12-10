@@ -54,6 +54,8 @@ class PostmortemDetailsActivity : AppCompatActivity() {
     /** A submitted report is immutable until Camp authorizes a correction. */
     private var postmortemLockedForReview = false
     private var campEditApproved = false
+    /** API calls must use the stable UUID even while the UI displays a friendly case number. */
+    private var workflowCaseId: String = ""
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLanguageContext(newBase))
@@ -117,6 +119,8 @@ class PostmortemDetailsActivity : AppCompatActivity() {
             return
         }
 
+        workflowCaseId = workId
+
         val farmerName = intent.getStringExtra("FARMER_NAME").orEmpty().ifBlank { "Farmer details unavailable" }
 
         tvWorkId.text = workId
@@ -147,7 +151,8 @@ class PostmortemDetailsActivity : AppCompatActivity() {
                         "CAMP_REVIEW_APPROVED", "SENIOR_PENDING", "CLAIM_APPROVED", "CLAIM_PAID"
                     )
                     campEditApproved = c.status == "VET_EDIT_APPROVED"
-                    val savedEditStep = PostmortemDraft.load(this@PostmortemDetailsActivity, workId)?.currentStep ?: 1
+                    val localDraft = PostmortemDraft.load(this@PostmortemDetailsActivity, workflowCaseId)
+                    val savedEditStep = localDraft?.currentStep ?: 1
                     btnStartPostmortem.text = when {
                         campEditApproved -> "Resume approved edit (Step $savedEditStep)"
                         postmortemLockedForReview -> "Postmortem submitted — Camp review pending"
@@ -179,7 +184,7 @@ class PostmortemDetailsActivity : AppCompatActivity() {
                     val visitAt = c.dueAt?.let(DateTimeUtils::formatToIst) ?: "Not scheduled"
                     tvVisitSchedule.text = visitAt
                     tvVisitScheduleInline.text = visitAt
-                    bindChecklist(PostmortemDraft.load(this@PostmortemDetailsActivity, workId))
+                    bindChecklist(localDraft)
                 }
                 is Resource.Error -> Unit // retain the navigation values while offline
                 Resource.Loading -> Unit
@@ -248,7 +253,7 @@ class PostmortemDetailsActivity : AppCompatActivity() {
     }
 
     private fun openChecklistStep(index: Int) {
-        val workId = tvWorkId.text.toString()
+        val workId = workflowCaseId
         val draft = PostmortemDraft.load(this, workId) ?: PostmortemDraft(workId = workId, farmerName = tvFarmerName.text.toString())
         // The existing six guided screens contain the eight operational checklist
         // sections: Step 1 Verify, Step 2 History, Step 3 Findings, Step 4 Evidence,
@@ -280,13 +285,13 @@ class PostmortemDetailsActivity : AppCompatActivity() {
                 if (text.isBlank()) { Toast.makeText(this, "An edit reason is required.", Toast.LENGTH_LONG).show(); return@setPositiveButton }
                 // Save the exact requested destination. Camp approval returns the
                 // Vet to this stage rather than a misleading generic Step 2.
-                PostmortemDraft.load(this, tvWorkId.text.toString())?.let { draft ->
+                PostmortemDraft.load(this, workflowCaseId)?.let { draft ->
                     draft.currentStep = checklistStep(index)
                     draft.save(this)
                 }
                 lifecycleScope.launch {
                     val sectionsJson = JsonArray().apply { add(sections[index]) }
-                    when (val result = ServiceLocator.getWorkflowRepository().action(tvWorkId.text.toString(), WorkflowActionRequest(action = "REQUEST_VET_EDIT", reason = text, result = JsonObject().apply { add("sections", sectionsJson) }))) {
+                    when (val result = ServiceLocator.getWorkflowRepository().action(workflowCaseId, WorkflowActionRequest(action = "REQUEST_VET_EDIT", reason = text, result = JsonObject().apply { add("sections", sectionsJson) }))) {
                         is Resource.Success -> Toast.makeText(this@PostmortemDetailsActivity, "Edit request sent to Camp In-charge.", Toast.LENGTH_LONG).show()
                         is Resource.Error -> Toast.makeText(this@PostmortemDetailsActivity, result.message, Toast.LENGTH_LONG).show()
                         Resource.Loading -> Unit
@@ -321,7 +326,7 @@ class PostmortemDetailsActivity : AppCompatActivity() {
                 Toast.makeText(this, "This submitted report is locked for Camp review. Request an edit from the relevant checklist section.", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
-            val workId = tvWorkId.text.toString()
+            val workId = workflowCaseId
             val draft = PostmortemDraft.load(this, workId)
             val savedStep = draft?.currentStep ?: 1
             val targetClass = when (savedStep) {
@@ -338,5 +343,6 @@ class PostmortemDetailsActivity : AppCompatActivity() {
             }
             startActivity(intent)
         }
+
     }
 }

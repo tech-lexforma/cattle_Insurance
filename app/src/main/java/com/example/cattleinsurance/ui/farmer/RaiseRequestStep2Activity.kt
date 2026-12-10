@@ -25,17 +25,20 @@ class RaiseRequestStep2Activity : AppCompatActivity() {
     private lateinit var cardTypeRetagging: MaterialCardView
     private lateinit var cardTypeInsuranceRenewal: MaterialCardView
     private lateinit var cardTypeAnimalTransfer: MaterialCardView
+    private lateinit var cardTypePostmortem: MaterialCardView
     private lateinit var cardTypeOther: MaterialCardView
 
     private lateinit var tvTitleRetagging: TextView
     private lateinit var tvTitleInsuranceRenewal: TextView
     private lateinit var tvTitleAnimalTransfer: TextView
+    private lateinit var tvTitlePostmortem: TextView
     private lateinit var tvTitleOther: TextView
 
     private lateinit var btnNext: Button
 
     private var hasAnimals: Boolean = true
     private var selectedCattleTag: String = ""
+    private var selectedCattleId: String = ""
     private var selectedCattleSpecies: String = ""
 
     private var selectedTypeCode: String = "insurance_renewal_or_new"
@@ -58,6 +61,7 @@ class RaiseRequestStep2Activity : AppCompatActivity() {
 
         hasAnimals = intent.getBooleanExtra("HAS_ANIMALS", true)
         selectedCattleTag = intent.getStringExtra("SELECTED_CATTLE_TAG") ?: ""
+        selectedCattleId = intent.getStringExtra("SELECTED_CATTLE_ID") ?: ""
         selectedCattleSpecies = intent.getStringExtra("SELECTED_CATTLE_SPECIES") ?: ""
 
         initializeViews()
@@ -72,11 +76,13 @@ class RaiseRequestStep2Activity : AppCompatActivity() {
         cardTypeRetagging = findViewById(R.id.cardTypeRetagging)
         cardTypeInsuranceRenewal = findViewById(R.id.cardTypeInsuranceRenewal)
         cardTypeAnimalTransfer = findViewById(R.id.cardTypeAnimalTransfer)
+        cardTypePostmortem = findViewById(R.id.cardTypePostmortem)
         cardTypeOther = findViewById(R.id.cardTypeOther)
 
         tvTitleRetagging = findViewById(R.id.tvTitleRetagging)
         tvTitleInsuranceRenewal = findViewById(R.id.tvTitleInsuranceRenewal)
         tvTitleAnimalTransfer = findViewById(R.id.tvTitleAnimalTransfer)
+        tvTitlePostmortem = findViewById(R.id.tvTitlePostmortem)
         tvTitleOther = findViewById(R.id.tvTitleOther)
 
         btnNext = findViewById(R.id.btnNext)
@@ -86,6 +92,22 @@ class RaiseRequestStep2Activity : AppCompatActivity() {
         setupTypeCardClickListeners()
 
         btnNext.setOnClickListener {
+            // Death reporting is a CLAIM, never an enrollment/service request.
+            // Keeping it in this familiar request journey lets the Assigner see
+            // it in the same MPCS queue while the case type still routes only
+            // to a Veterinarian and the postmortem workflow.
+            if (selectedTypeCode == "death_postmortem_claim") {
+                if (selectedCattleTag.isBlank() || selectedCattleId.isBlank() || selectedCattleTag == "N/A" || selectedCattleTag == RaiseRequestStep1Activity.NEW_CATTLE_TAG || !hasAnimals) {
+                    Toast.makeText(this, "Select an insured animal before reporting a death.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                startActivity(Intent(this, RaiseClaimActivity::class.java).apply {
+                    putExtra("SELECTED_CATTLE_TAG", selectedCattleTag)
+                    putExtra("SELECTED_CATTLE_ID", selectedCattleId)
+                })
+                return@setOnClickListener
+            }
+
             // Validation: retagging & animal_transfer require mandatory animal selection
             if (selectedTypeCode == "retagging" || selectedTypeCode == "animal_transfer") {
                 if (selectedCattleTag.isBlank() || selectedCattleTag == "N/A" || selectedCattleTag == RaiseRequestStep1Activity.NEW_CATTLE_TAG || !hasAnimals) {
@@ -166,6 +188,10 @@ class RaiseRequestStep2Activity : AppCompatActivity() {
             selectType("animal_transfer", item?.id ?: "3", tvTitleAnimalTransfer.text.toString(), cardTypeAnimalTransfer)
         }
 
+        cardTypePostmortem.setOnClickListener {
+            selectType("death_postmortem_claim", "claim", tvTitlePostmortem.text.toString(), cardTypePostmortem)
+        }
+
         cardTypeOther.setOnClickListener {
             val item = requestTypesList.find { it.code == "other" }
             selectType("other", item?.id ?: "4", tvTitleOther.text.toString(), cardTypeOther)
@@ -180,7 +206,7 @@ class RaiseRequestStep2Activity : AppCompatActivity() {
         selectedTypeId = id
         selectedTypeName = typeName
 
-        val allCards = listOf(cardTypeRetagging, cardTypeInsuranceRenewal, cardTypeAnimalTransfer, cardTypeOther)
+        val allCards = listOf(cardTypeRetagging, cardTypeInsuranceRenewal, cardTypeAnimalTransfer, cardTypePostmortem, cardTypeOther)
         allCards.forEach { card ->
             if (card == selectedCard) {
                 card.setCardBackgroundColor(Color.parseColor("#EBF4FA"))

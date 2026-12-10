@@ -312,7 +312,7 @@ class HomeActivity : AppCompatActivity() {
                         else -> mutedText
                     }
                     val subColor = if (isCompleted || isApproved || isActive) grayText else mutedText
-                    val subtitle = formatStepSubtitle(step)
+                    val subtitle = formatStepSubtitle(step, claim)
 
                     TimelineStep(
                         title = stepTitle,
@@ -388,7 +388,38 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    private fun formatStepSubtitle(step: DashboardClaimStep): String {
+    /**
+     * Payment must only be presented as paid when the API explicitly confirms it.
+     * A Senior Officer decision records an approved amount; settlement is a later
+     * operation, so a missing/zero amount must never appear to the farmer as a
+     * zero-rupee payment.
+     */
+    private fun formatStepSubtitle(step: DashboardClaimStep, claim: DashboardClaim): String {
+        val stepName = (step.name ?: step.title ?: step.code).orEmpty()
+        val paymentStatus = step.paymentStatus.orEmpty().lowercase()
+        val claimStatus = (claim.currentStatus ?: claim.status).orEmpty().uppercase()
+        val paymentConfirmed = paymentStatus == "paid" || claimStatus == "CLAIM_PAID"
+        val rawAmount = when (val value = step.approvedAmount) {
+            is Number -> value.toDouble()
+            is String -> value.toDoubleOrNull()
+            else -> null
+        }
+        val isDecisionStep = stepName.contains("approval", ignoreCase = true) ||
+            stepName.contains("payment", ignoreCase = true)
+
+        if (isDecisionStep && !paymentConfirmed) {
+            if (rawAmount != null && rawAmount > 0) {
+                return "Approved ${String.format(Locale.ENGLISH, "₹%,.0f", rawAmount)} • settlement pending"
+            }
+            // Older records can carry a fabricated subtitle such as “INR 0 has been paid”.
+            // The real API status is authoritative, so describe the actual state instead.
+            return if (claimStatus == "CLAIM_APPROVED") {
+                "Claim approved • settlement pending"
+            } else {
+                "Awaiting final decision"
+            }
+        }
+
         if (!step.reason.isNullOrBlank()) {
             val dateStr = formatApiDate(step.date)
             return if (dateStr.isNotBlank()) {

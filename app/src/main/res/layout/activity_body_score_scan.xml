@@ -315,8 +315,9 @@
                         android:textColor="#8C7365"
                         android:textSize="12sp" />
 
-                    <!-- Score Result Green Box -->
+                    <!-- Selected manual score. Tap for 0.5-point precision. -->
                     <LinearLayout
+                        android:id="@+id/layoutBcsResult"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
@@ -530,11 +531,12 @@
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/tvBcsScaleGuide"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:fontFamily="@font/poppins"
-                        android:text="Previous scan: 3.5 / 5 • Vet review pending"
+                        android:text="1 emaciated • 2 thin • 3 moderate/target • 4 fleshy • 5 obese. Tap the score above for 0.5-point increments."
                         android:textColor="#8C7365"
                         android:textSize="12sp" />
                 </LinearLayout>

@@ -145,8 +145,7 @@
                     android:paddingHorizontal="16dp"
                     android:text="@string/deceased"
                     android:textColor="#747574"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
+                    android:textSize="14sp" />
             </LinearLayout>
         </HorizontalScrollView>
 
@@ -163,18 +162,38 @@
                 android:clipToPadding="false"
                 android:paddingBottom="16dp" />
 
-            <!-- Empty State Text -->
-            <TextView
-                android:id="@+id/tvEmptyState"
-                android:layout_width="wrap_content"
+            <!-- Empty state provides a direct first-time registration path. -->
+            <LinearLayout
+                android:id="@+id/layoutEmptyState"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:gravity="center"
+                android:orientation="vertical"
                 android:padding="24dp"
-                android:text="@string/noAnimalsFound"
-                android:textColor="@color/grayText"
-                android:textSize="16sp"
-                android:visibility="gone" />
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvEmptyState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/noAnimalsFound"
+                    android:textColor="@color/grayText"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRegisterNewCattle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="16dp"
+                    android:text="Register new cattle"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/terracotta"
+                    app:cornerRadius="14dp" />
+            </LinearLayout>
 
             <!-- Progress Loader -->
             <ProgressBar

@@ -27,6 +27,8 @@ import com.example.cattleinsurance.utils.NavigationUtils
 import com.example.cattleinsurance.utils.SessionManager
 import com.example.cattleinsurance.viewmodel.AnimalsViewModel
 import java.util.Locale
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class AnimalsActivity : AppCompatActivity() {
 
@@ -38,6 +40,7 @@ class AnimalsActivity : AppCompatActivity() {
     private lateinit var chipDeceased: TextView
     private lateinit var rvAnimals: RecyclerView
     private lateinit var tvEmptyState: TextView
+    private lateinit var layoutEmptyState: LinearLayout
     private lateinit var progressBar: ProgressBar
 
     private lateinit var navHome: LinearLayout
@@ -79,6 +82,7 @@ class AnimalsActivity : AppCompatActivity() {
         chipDeceased = findViewById(R.id.chipDeceased)
         rvAnimals = findViewById(R.id.rvAnimals)
         tvEmptyState = findViewById(R.id.tvEmptyState)
+        layoutEmptyState = findViewById(R.id.layoutEmptyState)
         progressBar = findViewById(R.id.progressBar)
 
         navHome = findViewById(R.id.navHome)
@@ -86,6 +90,9 @@ class AnimalsActivity : AppCompatActivity() {
 
         val btnBack = findViewById<View>(R.id.btnBack)
         btnBack?.setOnClickListener { finish() }
+        findViewById<View>(R.id.btnRegisterNewCattle).setOnClickListener {
+            startActivity(android.content.Intent(this, RaiseRequestStep1Activity::class.java))
+        }
     }
 
     private fun fetchFarmerAnimals() {
@@ -106,7 +113,7 @@ class AnimalsActivity : AppCompatActivity() {
             when (resource) {
                 is Resource.Loading -> {
                     progressBar.visibility = View.VISIBLE
-                    tvEmptyState.visibility = View.GONE
+                    layoutEmptyState.visibility = View.GONE
                     rvAnimals.visibility = View.GONE
                 }
                 is Resource.Success -> {
@@ -114,6 +121,7 @@ class AnimalsActivity : AppCompatActivity() {
                     allAnimalsList.clear()
                     allAnimalsList.addAll(resource.data)
                     filterAnimals()
+                    applyPaidPostmortemStatus()
                 }
                 is Resource.Error -> {
                     progressBar.visibility = View.GONE
@@ -193,6 +201,49 @@ class AnimalsActivity : AppCompatActivity() {
         rvAnimals.adapter = adapter
     }
 
+    /** The animal endpoint owns animal data; the live workflow confirms when a
+     * paid death/postmortem claim has made an animal deceased. */
+    private fun applyPaidPostmortemStatus() {
+        lifecycleScope.launch {
+            when (val result = com.example.cattleinsurance.di.ServiceLocator
+                .getWorkflowRepository().mappedQueue("mine")) {
+                is Resource.Success -> {
+                    val deceasedReferences = result.data.asSequence()
+                        .filter { case ->
+                            case.caseType.equals("CLAIM", true) &&
+                                case.status.equals("CLAIM_PAID", true) &&
+                                isDeathPostmortemClaim(case.requestPurpose, case.notes)
+                        }
+                        .flatMap { case -> sequenceOf(case.animalId, case.animalTagNumber) }
+                        .filter { !it.isNullOrBlank() }
+                        .map { it!!.trim().lowercase(Locale.ROOT) }
+                        .toSet()
+                    if (deceasedReferences.isEmpty()) return@launch
+
+                    val updated = allAnimalsList.map { animal ->
+                        val tagMatches = deceasedReferences.contains(animal.tagNumber.trim().lowercase(Locale.ROOT))
+                        val idMatches = animal.backendId.isNotBlank() &&
+                            deceasedReferences.contains(animal.backendId.trim().lowercase(Locale.ROOT))
+                        if (tagMatches || idMatches) animal.copy(
+                            status = AnimalStatus.DECEASED,
+                            statusLabel = "Deceased",
+                            rightBottomDetail = "Death claim paid"
+                        ) else animal
+                    }
+                    allAnimalsList.clear()
+                    allAnimalsList.addAll(updated)
+                    filterAnimals()
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    private fun isDeathPostmortemClaim(requestPurpose: String?, notes: String?): Boolean {
+        val detail = "$requestPurpose $notes"
+        return detail.contains("death", true) || detail.contains("postmortem", true)
+    }
+
     private fun setupSearchAndFilters() {
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -259,14 +310,14 @@ class AnimalsActivity : AppCompatActivity() {
 
         if (progressBar.visibility != View.VISIBLE) {
             if (filtered.isEmpty()) {
-                tvEmptyState.visibility = View.VISIBLE
+                layoutEmptyState.visibility = View.VISIBLE
                 rvAnimals.visibility = View.GONE
             } else {
-                tvEmptyState.visibility = View.GONE
+                layoutEmptyState.visibility = View.GONE
                 rvAnimals.visibility = View.VISIBLE
             }
         } else {
-            tvEmptyState.visibility = View.GONE
+            layoutEmptyState.visibility = View.GONE
         }
     }
 

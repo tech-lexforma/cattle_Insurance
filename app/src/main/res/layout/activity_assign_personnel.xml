@@ -258,6 +258,20 @@
                 android:nestedScrollingEnabled="false"
                 tools:listitem="@layout/item_personnel_card" />
 
+            <Button
+                android:id="@+id/btnAssignSelected"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="4dp"
+                android:enabled="false"
+                android:gravity="center"
+                android:text="Select personnel and visit schedule"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/terracotta"
+                app:cornerRadius="16dp" />
+
         </LinearLayout>
     </ScrollView>
 

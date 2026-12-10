@@ -87,7 +87,9 @@ class RequestActivity : AppCompatActivity() {
     private fun fetchFarmerRequests() {
         progressBar.visibility = View.VISIBLE
         lifecycleScope.launch {
-            when (val result = com.example.cattleinsurance.di.ServiceLocator.getWorkflowRepository().mappedQueue("all")) {
+            // A farmer's Request tab is scoped to their own history. Use the
+            // live `mine` queue rather than the broader staff queue.
+            when (val result = com.example.cattleinsurance.di.ServiceLocator.getWorkflowRepository().mappedQueue("mine")) {
                 is Resource.Success -> {
                     allRequestsList.clear()
                     // Farmer requests include both ordinary service work and

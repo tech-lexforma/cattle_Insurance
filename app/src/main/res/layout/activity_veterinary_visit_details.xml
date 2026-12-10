@@ -677,7 +677,8 @@
                             android:background="@drawable/bg_pill_pending"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:text="Sample previews"
+                            android:id="@+id/tvReferencePhotoSource"
+                            android:text="Loading photos"
                             android:textColor="@color/terracotta"
                             android:textSize="12sp" />
                     </RelativeLayout>
@@ -713,6 +714,7 @@
                             android:orientation="vertical">
 
                             <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/ivReferenceFront"
                                 android:layout_width="match_parent"
                                 android:layout_height="80dp"
                                 android:scaleType="centerCrop"
@@ -738,6 +740,7 @@
                             android:orientation="vertical">
 
                             <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/ivReferenceRear"
                                 android:layout_width="match_parent"
                                 android:layout_height="80dp"
                                 android:scaleType="centerCrop"
@@ -763,6 +766,7 @@
                             android:orientation="vertical">
 
                             <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/ivReferenceLeft"
                                 android:layout_width="match_parent"
                                 android:layout_height="80dp"
                                 android:scaleType="centerCrop"
@@ -795,6 +799,7 @@
                             android:orientation="vertical">
 
                             <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/ivReferenceRight"
                                 android:layout_width="match_parent"
                                 android:layout_height="80dp"
                                 android:scaleType="centerCrop"
@@ -820,6 +825,7 @@
                             android:orientation="vertical">
 
                             <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/ivReferenceTag"
                                 android:layout_width="match_parent"
                                 android:layout_height="80dp"
                                 android:scaleType="centerCrop"
@@ -845,6 +851,7 @@
                             android:orientation="vertical">
 
                             <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/ivReferenceOwner"
                                 android:layout_width="match_parent"
                                 android:layout_height="80dp"
                                 android:scaleType="centerCrop"

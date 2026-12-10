@@ -122,7 +122,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:fontFamily="@font/poppins"
-                        android:text="KYC &amp; cattle inspection • Today, 10:00 AM"
+                        android:text="KYC &amp; cattle inspection"
                         android:textColor="#8C7365"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -234,6 +234,7 @@
 
                     <!-- Body Score Pill -->
                     <RelativeLayout
+                        android:id="@+id/layoutBcsSummary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
@@ -261,6 +262,17 @@
                             android:textColor="#16A34A"
                             android:textSize="13sp"
                             android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_below="@id/tvBcsSummary"
+                            android:layout_alignParentEnd="true"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/poppins"
+                            android:text="Tap to edit"
+                            android:textColor="#0072BC"
+                            android:textSize="11sp" />
                     </RelativeLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -293,7 +305,7 @@
                             android:layout_alignParentStart="true"
                             android:layout_centerVertical="true"
                             android:fontFamily="@font/poppins"
-                            android:text="Confirmed insured amount"
+                            android:text="BCS-based suggested amount"
                             android:textColor="#8C7365"
                             android:textSize="14sp"
                             android:textStyle="bold" />

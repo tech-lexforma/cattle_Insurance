@@ -2,6 +2,7 @@ package com.example.cattleinsurance.ui.extendedagent
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.ImageView
 import android.widget.TextView
@@ -9,6 +10,7 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.example.cattleinsurance.R
+import com.bumptech.glide.Glide
 import com.example.cattleinsurance.utils.BottomTab
 import com.example.cattleinsurance.utils.LocaleHelper
 import com.example.cattleinsurance.utils.NavigationUtils
@@ -32,6 +34,7 @@ class TagActivatedActivity : AppCompatActivity() {
     private lateinit var tvAnimalAgeLactationWeight: TextView
     private lateinit var tvHealthBadge: TextView
     private lateinit var tvMilkYieldText: TextView
+    private lateinit var ivAnimalThumb: ImageView
 
     private lateinit var tvConfirmedTagNumber: TextView
     private lateinit var tvActivationSavedPill: TextView
@@ -100,6 +103,7 @@ class TagActivatedActivity : AppCompatActivity() {
         tvAnimalAgeLactationWeight = findViewById(R.id.tvAnimalAgeLactationWeight)
         tvHealthBadge = findViewById(R.id.tvHealthBadge)
         tvMilkYieldText = findViewById(R.id.tvMilkYieldText)
+        ivAnimalThumb = findViewById(R.id.ivAnimalThumb)
 
         tvConfirmedTagNumber = findViewById(R.id.tvConfirmedTagNumber)
         tvActivationSavedPill = findViewById(R.id.tvActivationSavedPill)
@@ -121,6 +125,9 @@ class TagActivatedActivity : AppCompatActivity() {
         tvAnimalAgeLactationWeight.text = "${draft.ageYears} yr ${draft.ageMonths} mo • ${draft.lactationStatus} • ${draft.weightKg} kg"
         tvHealthBadge.text = draft.healthStatus
         tvMilkYieldText.text = "${draft.dailyMilkYield} litres/day"
+        if (!draft.photoCowFrontUri.isNullOrBlank()) {
+            Glide.with(this).load(Uri.parse(draft.photoCowFrontUri)).into(ivAnimalThumb)
+        }
 
         tvConfirmedTagNumber.text = draft.earTagNumber
         tvActivationSavedPill.text = "Activation saved to ${draft.farmerName}'s animal record."
@@ -138,7 +145,7 @@ class TagActivatedActivity : AppCompatActivity() {
         }
 
         btnContinueToDocuments.setOnClickListener {
-            val intent = Intent(this, RequiredDocumentsActivity::class.java).apply {
+            val intent = Intent(this, draft.getFirstIncompleteStepClass()).apply {
                 putExtra("TASK_ID", draft.taskId)
             }
             startActivity(intent)

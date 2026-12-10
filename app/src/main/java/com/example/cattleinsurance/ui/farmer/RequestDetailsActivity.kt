@@ -166,7 +166,11 @@ class RequestDetailsActivity : AppCompatActivity() {
                     "Your insurance enrollment is complete.$policy You can view the policy in your animal record."
                 }
                 "EA_ASSIGNED", "ENROLLMENT_IN_PROGRESS" ->
-                    "Your enrollment has been assigned to an Extension Agent and is being completed."
+                    data.assignedVetName?.takeIf { it.isNotBlank() }?.let {
+                        "Your enrollment has been assigned to $it and is being completed."
+                    } ?: data.tasks.firstOrNull { !it.assignedRole.isNullOrBlank() }?.assignedRole?.let { role ->
+                        "Your enrollment has been assigned to ${role.replace('_', ' ').lowercase().replaceFirstChar { it.titlecase() }} and is being completed."
+                    } ?: "Your enrollment is being completed."
                 "ENROLLMENT_CORRECTION_REQUIRED" ->
                     "Your enrollment needs an update before it can be completed."
                 else -> "Your insurance enrollment is being processed."
@@ -294,7 +298,10 @@ class RequestDetailsActivity : AppCompatActivity() {
         val container = findViewById<LinearLayout>(R.id.layoutDetailPhotosContainer) ?: return
         container.removeAllViews()
 
-        val allPhotos = (photos ?: emptyList()) + (documents ?: emptyList())
+        // A document row can exist before Storage returns a signed URL. Never
+        // render an empty placeholder as if the farmer uploaded a photo.
+        val allPhotos = ((photos ?: emptyList()) + (documents ?: emptyList()))
+            .filter { !it.url.isNullOrBlank() }
 
         if (allPhotos.isEmpty()) {
             cardPhotos.visibility = View.GONE

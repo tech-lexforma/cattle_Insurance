@@ -2,12 +2,14 @@ package com.example.cattleinsurance.ui.extendedagent
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.bumptech.glide.Glide
 import com.example.cattleinsurance.R
 import com.example.cattleinsurance.di.ServiceLocator
 import com.example.cattleinsurance.model.Resource
@@ -32,6 +34,9 @@ class InsuredAmountActivity : AppCompatActivity() {
     private lateinit var tvAnimalAgeWeight: TextView
     private lateinit var tvMuzzleIdLink: TextView
     private lateinit var tvBcsSummary: TextView
+    private lateinit var tvTaskScheduleInfo: TextView
+    private lateinit var ivAnimalThumb: ImageView
+    private lateinit var layoutBcsSummary: android.view.View
 
     private lateinit var tvEstimatedAmountText: TextView
     private lateinit var tvEstimatedDisclaimer: TextView
@@ -46,6 +51,8 @@ class InsuredAmountActivity : AppCompatActivity() {
     private lateinit var btnSubmitAndReview: MaterialButton
 
     private lateinit var enrollmentData: EnrollmentData
+    private var enrollmentDraft: FarmerEnrollmentDraft? = null
+    private var suggestedInsuredAmount: Int = 0
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLanguageContext(newBase))
@@ -63,6 +70,7 @@ class InsuredAmountActivity : AppCompatActivity() {
         val taskId = intent.getStringExtra("TASK_ID") ?: enrollmentData.taskId
         SessionManager(this).getEnrollmentDraft(taskId)?.let { json ->
             runCatching { com.google.gson.Gson().fromJson(json, FarmerEnrollmentDraft::class.java) }.getOrNull()?.let { draft ->
+                enrollmentDraft = draft
                 enrollmentData.bodyScore = draft.bodyScore?.toFloat() ?: enrollmentData.bodyScore
                 enrollmentData.muzzleId = draft.muzzleId ?: enrollmentData.muzzleId
                 enrollmentData.earTagNumber = draft.earTagNumber.ifBlank { enrollmentData.earTagNumber }
@@ -89,6 +97,9 @@ class InsuredAmountActivity : AppCompatActivity() {
         tvAnimalAgeWeight = findViewById(R.id.tvAnimalAgeWeight)
         tvMuzzleIdLink = findViewById(R.id.tvMuzzleIdLink)
         tvBcsSummary = findViewById(R.id.tvBcsSummary)
+        tvTaskScheduleInfo = findViewById(R.id.tvTaskScheduleInfo)
+        ivAnimalThumb = findViewById(R.id.ivAnimalThumb)
+        layoutBcsSummary = findViewById(R.id.layoutBcsSummary)
 
         tvEstimatedAmountText = findViewById(R.id.tvEstimatedAmountText)
         tvEstimatedDisclaimer = findViewById(R.id.tvEstimatedDisclaimer)
@@ -104,38 +115,70 @@ class InsuredAmountActivity : AppCompatActivity() {
     }
 
     private fun calculateValuation() {
-        // The final insured amount is an authorized manual field valuation.
-        // BCS is not an underwriting or workflow requirement.
+        // The 1–5 dairy BCS scale is centred on the normal 2.5–3.5 range.
+        // Thin or over-conditioned cattle are flagged with a lower suggested
+        // valuation. This remains a transparent field suggestion; the insurer
+        // owns the final underwriting calculation.
         val baseVal = 80000
-        val adjustment = 0
-        val finalVal = baseVal + adjustment
+        val score = enrollmentData.bodyScore.takeIf { it in 1f..5f } ?: 3f
+        val adjustmentPercent = when {
+            score <= 1f -> -15
+            score <= 1.5f -> -12
+            score <= 2f -> -10
+            score <= 2.5f -> -5
+            score <= 3.5f -> 0
+            score <= 4f -> -5
+            score <= 4.5f -> -10
+            else -> -15
+        }
+        val adjustment = baseVal * adjustmentPercent / 100
+        suggestedInsuredAmount = baseVal + adjustment
 
         enrollmentData.baseAnimalValue = baseVal
         enrollmentData.bcsAdjustment = adjustment
-        enrollmentData.finalInsuredAmount = finalVal
+        // A score edit must refresh the pre-confirmation suggestion. Only a
+        // deliberately confirmed manual amount survives a later re-open.
+        val isManualAmountConfirmed = enrollmentDraft?.insuredAmountStatus == "CONFIRMED"
+        if (!isManualAmountConfirmed) {
+            enrollmentData.finalInsuredAmount = suggestedInsuredAmount
+        }
     }
 
     private fun populateData() {
         tvFarmerName.text = enrollmentData.farmerName
         tvFarmerSubCode.text = "${enrollmentData.farmerCode} • ${enrollmentData.farmerCategory}"
         tvTaskId.text = enrollmentData.taskId
+        val draft = enrollmentDraft
+        tvTaskScheduleInfo.text = if (draft?.taggingDate?.isNotBlank() == true && draft.taggingTime.isNotBlank()) {
+            "KYC & cattle inspection • ${draft.taggingDate} • ${draft.taggingTime}"
+        } else {
+            "KYC & cattle inspection • timing not recorded"
+        }
 
         tvAnimalBadge.text = enrollmentData.animalName
         tvAnimalBreedGender.text = "${enrollmentData.breed} • ${enrollmentData.gender}"
         tvAnimalAgeWeight.text = enrollmentData.ageWeightInfo
         tvMuzzleIdLink.text = "Muzzle ID: ${enrollmentData.muzzleId}"
+        draft?.photoCowFrontUri?.takeIf { it.isNotBlank() }?.let { uri ->
+            Glide.with(this).load(Uri.parse(uri)).into(ivAnimalThumb)
+        }
 
-        tvBcsSummary.text = "Manual field valuation"
+        val bcsScore = enrollmentData.bodyScore
+        tvBcsSummary.text = if (bcsScore in 1f..5f) {
+            "Manual BCS: ${if (bcsScore % 1f == 0f) bcsScore.toInt() else bcsScore} / 5"
+        } else {
+            "BCS not recorded"
+        }
 
         val confirmedAmount = enrollmentData.finalInsuredAmount
-        val formattedFinal = "₹%,d".format(confirmedAmount)
         val formattedBase = "₹%,d".format(enrollmentData.baseAnimalValue)
         val adjSign = if (enrollmentData.bcsAdjustment < 0) "– " else "+ "
         val formattedAdj = "$adjSign₹%,d".format(kotlin.math.abs(enrollmentData.bcsAdjustment))
 
-        renderConfirmedAmount(confirmedAmount, showSuggestedBasis = true)
+        renderConfirmedAmount(confirmedAmount, showSuggestedBasis = confirmedAmount == suggestedInsuredAmount)
         tvBaseAnimalValue.text = formattedBase
-        tvBcsAdjustmentLabel.text = "Field valuation adjustment"
+        val bcsLabel = if (bcsScore in 1f..5f) "$bcsScore / 5" else "not recorded"
+        tvBcsAdjustmentLabel.text = "BCS adjustment ($bcsLabel)"
         tvBcsAdjustmentVal.text = formattedAdj
         etConfirmedInsuredAmount.setText(confirmedAmount.toString())
     }
@@ -147,12 +190,13 @@ class InsuredAmountActivity : AppCompatActivity() {
         tvEstimatedAmountText.text = formatted
         tvBreakdownFinal.text = formatted
         tvEstimatedDisclaimer.text = if (showSuggestedBasis) {
-            "Suggested from animal details. You may enter the final insured amount below."
+            "Suggested from BCS and animal details. You may enter a final amount below."
         } else {
             "Confirmed manually by the Extension Agent. Estimated annual premium: ₹%,d.".format(premium)
         }
         tvBreakdownFormulaNote.text = if (showSuggestedBasis) {
-            "Suggested amount before manual confirmation. Final premium is calculated from the amount entered below."
+            "₹%,d base value + ₹%,d BCS adjustment = ₹%,d suggested. Final premium is calculated from the entered amount."
+                .format(enrollmentData.baseAnimalValue, enrollmentData.bcsAdjustment, suggestedInsuredAmount)
         } else {
             "Manual insured amount ₹%,d × 3%% annual premium = ₹%,d.".format(amount, premium)
         }
@@ -160,6 +204,12 @@ class InsuredAmountActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         btnBack.setOnClickListener { finish() }
+        layoutBcsSummary.setOnClickListener {
+            startActivity(Intent(this, BodyScoreScanActivity::class.java).apply {
+                putExtra("TASK_ID", enrollmentData.taskId)
+                putExtra("ENROLLMENT_DATA", enrollmentData)
+            })
+        }
 
         etConfirmedInsuredAmount.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -211,6 +261,8 @@ class InsuredAmountActivity : AppCompatActivity() {
                         isComplete = true,
                         result = JsonObject().apply {
                             addProperty("confirmed_amount", confirmedVal)
+                            addProperty("suggested_amount", suggestedInsuredAmount)
+                            addProperty("bcs_adjustment", enrollmentData.bcsAdjustment)
                             addProperty("estimated_premium", confirmedVal * 0.03)
                             addProperty("bcs_score", enrollmentData.bodyScore)
                             addProperty("ear_tag_number", enrollmentData.earTagNumber)

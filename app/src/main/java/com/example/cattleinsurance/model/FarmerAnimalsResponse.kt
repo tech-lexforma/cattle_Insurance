@@ -99,7 +99,8 @@ data class FarmerAnimalDto(
             breed = finalBreed,
             status = parsedStatus,
             statusLabel = finalStatusLabel,
-            rightBottomDetail = finalRightBottomDetail
+            rightBottomDetail = finalRightBottomDetail,
+            backendId = id.orEmpty()
         )
     }
 }
